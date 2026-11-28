@@ -81,7 +81,7 @@ export class ModelInspectorComponent {
       } else {
         container.innerHTML = `
           <div class="alert alert-warning">
-            <strong>Model Registry Offline:</strong> Unable to connect to backend at <code>${this.apiBaseUrl}</code> (${err.message}).
+            <strong>Model Registry Offline:</strong> Unable to connect to backend at <code>${this.escapeHtml(this.apiBaseUrl)}</code> (${this.escapeHtml(err.message)}).
             <div style="font-size: 0.8rem; margin-top: 0.25rem; color: var(--text-muted);">
               Live registry metadata is only available when the backend server is reachable.
             </div>
@@ -89,6 +89,15 @@ export class ModelInspectorComponent {
         `;
       }
     }
+  }
+
+  escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   renderModelCards(data, isSimulated = false) {

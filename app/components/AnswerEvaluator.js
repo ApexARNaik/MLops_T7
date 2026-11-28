@@ -179,6 +179,15 @@ export class AnswerEvaluatorComponent {
     }
   }
 
+  escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   async submitEvaluation() {
     const btn = document.getElementById('btn-evaluate');
     const resultContent = document.getElementById('eval-result-content');
@@ -221,9 +230,9 @@ export class AnswerEvaluatorComponent {
       } else {
         resultContent.innerHTML = `
           <div class="alert alert-warning">
-            <strong>Evaluation Error:</strong> ${err.message}
+            <strong>Evaluation Error:</strong> ${this.escapeHtml(err.message)}
             <div style="font-size: 0.8rem; margin-top: 0.25rem; color: var(--text-muted);">
-              Ensure backend server is running at <code>${this.apiBaseUrl}</code>.
+              Ensure backend server is running at <code>${this.escapeHtml(this.apiBaseUrl)}</code>.
             </div>
           </div>
         `;
@@ -338,7 +347,7 @@ export class AnswerEvaluatorComponent {
         <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.35rem;">Matched Rubric Points:</div>
         <div>
           ${(item.matched_points && item.matched_points.length) 
-            ? item.matched_points.map((p) => `<span class="badge badge-success" style="margin-right: 0.25rem;">✓ ${p}</span>`).join('') 
+            ? item.matched_points.map((p) => `<span class="badge badge-success" style="margin-right: 0.25rem;">✓ ${this.escapeHtml(p)}</span>`).join('') 
             : '<span style="font-size: 0.85rem; color: var(--text-muted);">None matched</span>'}
         </div>
       </div>
@@ -347,15 +356,15 @@ export class AnswerEvaluatorComponent {
         <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.35rem;">Missing Elements:</div>
         <div>
           ${(item.missing_points && item.missing_points.length) 
-            ? item.missing_points.map((p) => `<span class="badge badge-danger" style="margin-right: 0.25rem;">✗ ${p}</span>`).join('') 
+            ? item.missing_points.map((p) => `<span class="badge badge-danger" style="margin-right: 0.25rem;">✗ ${this.escapeHtml(p)}</span>`).join('') 
             : '<span style="font-size: 0.85rem; color: var(--text-muted);">None missing</span>'}
         </div>
       </div>
 
       <div class="result-box">
         <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.25rem;">FEEDBACK & RATIONALE</div>
-        <p style="font-size: 0.925rem; margin-bottom: 0.5rem;">${item.feedback_text || 'Assessment completed.'}</p>
-        <p style="font-size: 0.85rem; color: var(--text-muted);">${item.deduction_rationale || ''}</p>
+        <p style="font-size: 0.925rem; margin-bottom: 0.5rem;">${this.escapeHtml(item.feedback_text || 'Assessment completed.')}</p>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">${this.escapeHtml(item.deduction_rationale || '')}</p>
       </div>
 
       <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">

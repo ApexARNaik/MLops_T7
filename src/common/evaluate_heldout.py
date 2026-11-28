@@ -17,8 +17,8 @@ def main() -> int:
     events_path = REPO_ROOT / "data" / "hobby_learning" / "processed" / "events.csv"
     features_path = REPO_ROOT / "data" / "answer_feedback" / "processed" / "features.csv"
 
-    if not events_path.is_file() and not features_path.is_file():
-        print("BLOCKED: Held-out datasets not found locally. Run `dvc pull` after restoring DVC cache.")
+    if not events_path.is_file() or not features_path.is_file():
+        print("BLOCKED: Mandatory held-out datasets not found locally. Run `dvc pull` after restoring DVC cache.")
         return 1
 
     if events_path.is_file():

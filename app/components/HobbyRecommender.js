@@ -166,9 +166,9 @@ export class HobbyRecommenderComponent {
       } else {
         resultContent.innerHTML = `
           <div class="alert alert-warning">
-            <strong>Request Error:</strong> ${err.message}
+            <strong>Request Error:</strong> ${this.escapeHtml(err.message)}
             <div style="font-size: 0.8rem; margin-top: 0.25rem; color: var(--text-muted);">
-              Ensure backend server is running at <code>${this.apiBaseUrl}</code>.
+              Ensure backend server is running at <code>${this.escapeHtml(this.apiBaseUrl)}</code>.
             </div>
           </div>
         `;
@@ -228,6 +228,15 @@ export class HobbyRecommenderComponent {
     };
   }
 
+  escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   renderResult(res, isSimulated = false) {
     const resultContent = document.getElementById('hobby-result-content');
     const badgesContainer = document.getElementById('hobby-badges');
@@ -239,7 +248,7 @@ export class HobbyRecommenderComponent {
       : '<span class="badge badge-success" style="margin-left: 0.25rem;">LIVE INFERENCE</span>';
 
     badgesContainer.innerHTML = `
-      <span class="badge badge-info">${res.model_name || 'learning-model'} v${res.model_version || '1.0'}</span>
+      <span class="badge badge-info">${this.escapeHtml(res.model_name || 'learning-model')} v${this.escapeHtml(res.model_version || '1.0')}</span>
       ${simBadge}
     `;
 
@@ -254,7 +263,7 @@ export class HobbyRecommenderComponent {
     if (res.warnings && res.warnings.length > 0) {
       warningsHtml += `
         <div class="alert alert-warning" style="margin-top: 0.5rem;">
-          <strong>Notice:</strong> ${res.warnings.join(' | ')}
+          <strong>Notice:</strong> ${res.warnings.map((w) => this.escapeHtml(w)).join(' | ')}
         </div>
       `;
     }
@@ -264,12 +273,12 @@ export class HobbyRecommenderComponent {
       analogyHtml = `
         <div class="result-box" style="border-left: 4px solid var(--primary);">
           <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
-            Domain Analogy: ${data.analogy.topic}
+            Domain Analogy: ${this.escapeHtml(data.analogy.topic)}
           </div>
-          <p style="margin-bottom: 0.5rem; font-size: 0.95rem;">${data.analogy.analogy}</p>
+          <p style="margin-bottom: 0.5rem; font-size: 0.95rem;">${this.escapeHtml(data.analogy.analogy)}</p>
           <div style="font-size: 0.85rem; color: var(--text-muted); background: #fff; padding: 0.75rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
-            <strong>Worked Example:</strong> ${data.analogy.worked_example || 'N/A'}<br/>
-            <strong>Validation Rationale:</strong> ${data.analogy.why_valid || 'N/A'}
+            <strong>Worked Example:</strong> ${this.escapeHtml(data.analogy.worked_example || 'N/A')}<br/>
+            <strong>Validation Rationale:</strong> ${this.escapeHtml(data.analogy.why_valid || 'N/A')}
           </div>
         </div>
       `;
@@ -279,7 +288,7 @@ export class HobbyRecommenderComponent {
           <div style="font-weight: 700; color: var(--warning); margin-bottom: 0.25rem;">
             Analogy Boundary Reached
           </div>
-          <p style="font-size: 0.9rem; color: var(--text-muted);">${data.analogy.reason || 'No sound analogy that is mathematically accurate.'}</p>
+          <p style="font-size: 0.9rem; color: var(--text-muted);">${this.escapeHtml(data.analogy.reason || 'No sound analogy that is mathematically accurate.')}</p>
         </div>
       `;
     }
@@ -301,18 +310,18 @@ export class HobbyRecommenderComponent {
 
       <div style="margin: 1rem 0;">
         <span style="font-size: 0.85rem; font-weight: 600; margin-right: 0.5rem;">Target Concepts:</span>
-        ${(data.weak_concepts || []).map((c) => `<span class="badge badge-info">${c}</span>`).join(' ')}
+        ${(data.weak_concepts || []).map((c) => `<span class="badge badge-info">${this.escapeHtml(c)}</span>`).join(' ')}
       </div>
 
       ${analogyHtml}
 
       <div class="result-box" style="margin-top: 1rem;">
         <div style="font-size: 0.825rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.25rem;">TUTOR RECOMMENDATION</div>
-        <p style="font-size: 0.925rem;">${data.recommendation || 'Proceed with targeted exercises.'}</p>
+        <p style="font-size: 0.925rem;">${this.escapeHtml(data.recommendation || 'Proceed with targeted exercises.')}</p>
       </div>
 
       <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 1rem;">
-        Request ID: <code>${res.request_id || 'N/A'}</code>
+        Request ID: <code>${this.escapeHtml(res.request_id || 'N/A')}</code>
       </div>
     `;
   }
