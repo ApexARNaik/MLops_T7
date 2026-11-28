@@ -38,6 +38,7 @@ from src.hobby_learning.train import (
     DAGSHUB_REPO_NAME,
     DAGSHUB_REPO_OWNER,
     DEFAULT_EVENTS_PATH,
+    DEFAULT_SEED,
     FEATURE_COLUMNS,
     MLFLOW_EXPERIMENT_NAME,
     MLFLOW_TRACKING_URI,
@@ -55,7 +56,7 @@ LOGISTIC_REGRESSION_MODEL_FILE = MODELS_DIR / "logistic_regression.joblib"
 
 def build_logistic_regression_pipeline(
     feature_cols: List[str] = FEATURE_COLUMNS,
-    random_state: int = 42,
+    random_state: int = DEFAULT_SEED,
     max_iter: int = 1000,
     C: float = 1.0,
     solver: str = "lbfgs",
@@ -326,7 +327,7 @@ def train_and_track_logistic_regression(
     tracking_uri: str = MLFLOW_TRACKING_URI,
     experiment_name: str = MLFLOW_EXPERIMENT_NAME,
     run_name: str = "logistic_regression",
-    random_state: int = 42,
+    random_state: int = DEFAULT_SEED,
     max_iter: int = 1000,
     C: float = 1.0,
     solver: str = "lbfgs",

@@ -38,6 +38,7 @@ from src.hobby_learning.train import (
     DAGSHUB_REPO_NAME,
     DAGSHUB_REPO_OWNER,
     DEFAULT_EVENTS_PATH,
+    DEFAULT_SEED,
     FEATURE_COLUMNS,
     MLFLOW_EXPERIMENT_NAME,
     MLFLOW_TRACKING_URI,
@@ -61,7 +62,7 @@ def build_hgb_pipeline(
     max_depth: int | None = None,
     min_samples_leaf: int = 20,
     l2_regularization: float = 1.0,
-    random_state: int = 42,
+    random_state: int = DEFAULT_SEED,
     class_weight: Any = None,
 ) -> Pipeline:
     """Build an sklearn Pipeline with preprocessing and HistGradientBoostingClassifier.
@@ -166,7 +167,7 @@ def compute_feature_importances(
     y_val: pd.Series,
     feature_cols: List[str] = FEATURE_COLUMNS,
     n_repeats: int = 5,
-    random_state: int = 42,
+    random_state: int = DEFAULT_SEED,
 ) -> Dict[str, float]:
     """Compute permutation feature importances on validation/test sample.
 
@@ -409,7 +410,7 @@ def train_and_track_hist_gradient_boosting(
     max_depth: int | None = None,
     min_samples_leaf: int = 20,
     l2_regularization: float = 1.0,
-    random_state: int = 42,
+    random_state: int = DEFAULT_SEED,
     class_weight: Any = None,
     threshold: float = 0.5,
 ) -> Dict[str, Any]:
