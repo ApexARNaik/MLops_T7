@@ -1,5 +1,5 @@
 [core]
-    remote = storage_a
+    remote = origin
 ['remote "storage_a"']
     url = ../../dvc-store-A
 ['remote "storage_b"']

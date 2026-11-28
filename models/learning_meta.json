@@ -2,6 +2,7 @@
   "model_name": "study-assistant-learning-model",
   "model_version": "1.0.0",
   "mlflow_run_id": "fast_run_learning_001",
+  "provenance_status": "unverified_historical_run_id",
   "git_commit": "e1ebc23",
   "features": [
     "u_prev_n",

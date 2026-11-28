@@ -4,6 +4,7 @@ stages:
     deps:
       - src/hobby_learning/train.py
       - src/hobby_learning/data.py
+      - src/common/params.py
       - data/hobby_learning
     params:
       - seed
@@ -20,6 +21,7 @@ stages:
     deps:
       - src/hobby_learning/train_lr.py
       - src/hobby_learning/train.py
+      - src/common/params.py
       - data/hobby_learning
     params:
       - seed
@@ -35,6 +37,7 @@ stages:
     deps:
       - src/hobby_learning/train_hgb.py
       - src/hobby_learning/train.py
+      - src/common/params.py
       - data/hobby_learning
     params:
       - seed
@@ -49,6 +52,8 @@ stages:
     cmd: python -m src.hobby_learning.threshold_experiment
     deps:
       - src/hobby_learning/threshold_experiment.py
+      - src/common/params.py
+      - data/hobby_learning
       - models/hobby_learning/logistic_regression.joblib
       - models/hobby_learning/hist_gradient_boosting.joblib
     params:
