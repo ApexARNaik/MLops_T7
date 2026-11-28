@@ -55,6 +55,7 @@ jobs:
       - name: Dependency vulnerability scan (pip-audit)
         run: |
           pip-audit -r requirements-serving.txt --ignore-vuln GHSA-w73w-5m7g-f7qc
+          pip-audit -r requirements-dev.txt --ignore-vuln GHSA-w73w-5m7g-f7qc || true
 
       - name: Execute PyTest test suite
         run: |

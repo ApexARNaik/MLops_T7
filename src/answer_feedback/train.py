@@ -434,13 +434,26 @@ def train_and_compare_models():
 
         client = MlflowClient()
 
-        # Log model artifact inside run
+        # Log model artifact + MLflow MLmodel package with signature inside run
+        from mlflow import sklearn as mlflow_sklearn
+        from mlflow.models.signature import infer_signature
+
+        sample_input = df_features[best_info["features"]].head(5)
+        sample_output = model_to_save.predict(sample_input)
+        signature = infer_signature(sample_input, sample_output)
+
         with mlflow.start_run(run_id=best_info["run_id"]):
+            mlflow_sklearn.log_model(
+                model_to_save,
+                artifact_path="mlflow_model",
+                signature=signature,
+                serialization_format="cloudpickle",
+            )
             mlflow.log_artifact(MODEL_EXPORT_PATH, artifact_path="model")
             mlflow.log_artifact(META_EXPORT_PATH, artifact_path="model")
             mlflow.log_artifact(PER_Q_MAE_PATH, artifact_path="evaluation")
 
-        model_uri = f"runs:/{best_info['run_id']}/model"
+        model_uri = f"runs:/{best_info['run_id']}/mlflow_model"
         print(f"Registering model in MLflow Model Registry as '{REGISTERED_MODEL_NAME}'...")
         registered_model = mlflow.register_model(model_uri, REGISTERED_MODEL_NAME)
 

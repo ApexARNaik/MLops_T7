@@ -1,7 +1,7 @@
 # Model Comparison: Majority Baseline vs. Logistic Regression vs. HistGradientBoosting
 
-**Project**: AI-Powered Student Study Assistant MLOps  
-**Feature**: Feature A (Hobby Learning / Exercise Correctness Prediction)  
+**Project**: AI-Powered Student Study Assistant MLOps
+**Feature**: Feature A (Hobby Learning / Exercise Correctness Prediction)
 **Dataset**: ASSISTments 2009–2010 Corrected (Chronological Split: 80% Train, 20% Test)
 
 ## Comprehensive Metric Comparison

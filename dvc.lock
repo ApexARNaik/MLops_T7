@@ -1,0 +1,136 @@
+schema: '2.0'
+stages:
+  hobby_learning_baseline:
+    cmd: python -m src.hobby_learning.train
+    deps:
+    - path: data/hobby_learning
+      hash: md5
+      md5: 65080c105693c7a8dd282a3c5d268b74.dir
+      size: 317087238
+      nfiles: 6
+    - path: src/common/params.py
+      hash: md5
+      md5: 7cfecb6ffe79416e14bfc9518ee7e32f
+      size: 956
+    - path: src/hobby_learning/data.py
+      hash: md5
+      md5: af4e62a419ad6bca1b7d24d4d2ea574a
+      size: 17341
+    - path: src/hobby_learning/train.py
+      hash: md5
+      md5: 447d3a6f1da8a3a9ad3e9f4b03af51f2
+      size: 11975
+    params:
+      params.yaml:
+        hobby_learning.dataset_dir: data/hobby_learning
+        seed: 42
+    outs:
+    - path: models/hobby_learning/baseline_model.joblib
+      hash: md5
+      md5: b7377615c508bdf8aea838638dd2fd2f
+      size: 999
+    - path: models/hobby_learning/metadata.json
+      hash: md5
+      md5: 5b033e6b962b9d0f11d6853613f0b493
+      size: 725
+  hobby_learning_lr:
+    cmd: python -m src.hobby_learning.train_lr
+    deps:
+    - path: data/hobby_learning
+      hash: md5
+      md5: 65080c105693c7a8dd282a3c5d268b74.dir
+      size: 317087238
+      nfiles: 6
+    - path: src/common/params.py
+      hash: md5
+      md5: 7cfecb6ffe79416e14bfc9518ee7e32f
+      size: 956
+    - path: src/hobby_learning/train.py
+      hash: md5
+      md5: 447d3a6f1da8a3a9ad3e9f4b03af51f2
+      size: 11975
+    - path: src/hobby_learning/train_lr.py
+      hash: md5
+      md5: d8707b3e939ec07b6e39b50d84428428
+      size: 19206
+    params:
+      params.yaml:
+        seed: 42
+    outs:
+    - path: models/hobby_learning/logistic_regression.joblib
+      hash: md5
+      md5: 26471ad772fcedf1b8299fe967d1b714
+      size: 3386
+    - path: models/hobby_learning/logistic_regression_metadata.json
+      hash: md5
+      md5: 61faee5a286cce260eb0ccc31cf9058d
+      size: 1042
+  hobby_learning_hgb:
+    cmd: python -m src.hobby_learning.train_hgb
+    deps:
+    - path: data/hobby_learning
+      hash: md5
+      md5: 65080c105693c7a8dd282a3c5d268b74.dir
+      size: 317087238
+      nfiles: 6
+    - path: src/common/params.py
+      hash: md5
+      md5: 7cfecb6ffe79416e14bfc9518ee7e32f
+      size: 956
+    - path: src/hobby_learning/train.py
+      hash: md5
+      md5: 447d3a6f1da8a3a9ad3e9f4b03af51f2
+      size: 11975
+    - path: src/hobby_learning/train_hgb.py
+      hash: md5
+      md5: 4bf3a13eaabb3b2b3277456acab9d409
+      size: 24154
+    params:
+      params.yaml:
+        seed: 42
+    outs:
+    - path: models/hobby_learning/hist_gradient_boosting.joblib
+      hash: md5
+      md5: 5eb7544c04bc4a9a3a1e0259a1759512
+      size: 599577
+    - path: models/hobby_learning/hist_gradient_boosting_metadata.json
+      hash: md5
+      md5: 2b95137a7f9cde47e9612335a0ef6d81
+      size: 1514
+  hobby_learning_threshold:
+    cmd: python -m src.hobby_learning.threshold_experiment
+    deps:
+    - path: data/hobby_learning
+      hash: md5
+      md5: 65080c105693c7a8dd282a3c5d268b74.dir
+      size: 317087238
+      nfiles: 6
+    - path: models/hobby_learning/hist_gradient_boosting.joblib
+      hash: md5
+      md5: 5eb7544c04bc4a9a3a1e0259a1759512
+      size: 599577
+    - path: models/hobby_learning/logistic_regression.joblib
+      hash: md5
+      md5: 26471ad772fcedf1b8299fe967d1b714
+      size: 3386
+    - path: src/common/params.py
+      hash: md5
+      md5: 7cfecb6ffe79416e14bfc9518ee7e32f
+      size: 956
+    - path: src/hobby_learning/threshold_experiment.py
+      hash: md5
+      md5: de8ac52b453a7444f43ea82f7485ec05
+      size: 17355
+    params:
+      params.yaml:
+        hobby_learning.threshold_grid:
+        - 0.3
+        - 0.4
+        - 0.5
+        - 0.6
+        - 0.7
+    outs:
+    - path: reports/hobby_learning/threshold_analysis/threshold_results.json
+      hash: md5
+      md5: 3590b2b33ff383b69f705ef29f6eb074
+      size: 10479

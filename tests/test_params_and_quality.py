@@ -89,3 +89,31 @@ def test_api_warm_latency_and_privacy(caplog):
     assert resp.status_code == 200
     assert elapsed_ms < 5000
     assert secret_text not in caplog.text
+
+
+def test_answer_feedback_mlflow_packaging_isolated(tmp_path):
+    import mlflow
+    import mlflow.pyfunc
+    import mlflow.sklearn
+    from mlflow.models.signature import infer_signature
+    from src.answer_feedback.train import BaselineQuestionMeanModel
+
+    df = pd.DataFrame({"qid": ["Q21", "Q21", "Q22"], "mark": [2.0, 1.5, 1.0]})
+    model = BaselineQuestionMeanModel().fit(df, df["mark"])
+    sig = infer_signature(df[["qid"]], model.predict(df[["qid"]]))
+
+    mlflow.set_tracking_uri(f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}")
+    mlflow.set_experiment("isolated_test_exp")
+    with mlflow.start_run() as run:
+        mlflow.sklearn.log_model(
+            model,
+            artifact_path="mlflow_model",
+            signature=sig,
+            serialization_format="cloudpickle",
+        )
+        run_id = run.info.run_id
+
+    loaded = mlflow.pyfunc.load_model(f"runs:/{run_id}/mlflow_model")
+    preds = loaded.predict(df[["qid"]])
+    assert len(preds) == 3
+

@@ -47,49 +47,49 @@
         "model": "LogisticRegression"
       },
       "highest_precision": {
-        "threshold": 0.85,
-        "accuracy": 0.4326926773015568,
-        "precision": 0.8510204081632653,
-        "recall": 0.06674776707110158,
-        "f1_score": 0.1237866239202066,
-        "specificity": 0.9824460154859809,
-        "balanced_accuracy": 0.5245968912785413,
-        "false_positive_count": 365,
-        "false_negative_count": 29152,
-        "true_positive_count": 2085,
-        "true_negative_count": 20428,
+        "threshold": 0.7,
+        "accuracy": 0.6219104362867577,
+        "precision": 0.7819218955682317,
+        "recall": 0.5134295867080706,
+        "f1_score": 0.6198500425137203,
+        "specificity": 0.7848795267638148,
+        "balanced_accuracy": 0.6491545567359427,
+        "false_positive_count": 4473,
+        "false_negative_count": 15199,
+        "true_positive_count": 16038,
+        "true_negative_count": 16320,
         "confusion_matrix": [
           [
-            20428,
-            365
+            16320,
+            4473
           ],
           [
-            29152,
-            2085
+            15199,
+            16038
           ]
         ],
         "model": "LogisticRegression"
       },
       "highest_recall": {
-        "threshold": 0.1,
-        "accuracy": 0.6048241399192773,
-        "precision": 0.6033254616546011,
-        "recall": 0.9978230944072735,
-        "f1_score": 0.7519752952387846,
-        "specificity": 0.014427932477276006,
-        "balanced_accuracy": 0.5061255134422747,
-        "false_positive_count": 20493,
-        "false_negative_count": 68,
-        "true_positive_count": 31169,
-        "true_negative_count": 300,
+        "threshold": 0.3,
+        "accuracy": 0.6750528541226216,
+        "precision": 0.655268062237247,
+        "recall": 0.9680186957774434,
+        "f1_score": 0.7815153199023042,
+        "specificity": 0.23493483383831096,
+        "balanced_accuracy": 0.6014767648078772,
+        "false_positive_count": 15908,
+        "false_negative_count": 999,
+        "true_positive_count": 30238,
+        "true_negative_count": 4885,
         "confusion_matrix": [
           [
-            300,
-            20493
+            4885,
+            15908
           ],
           [
-            68,
-            31169
+            999,
+            30238
           ]
         ],
         "model": "LogisticRegression"
@@ -221,49 +221,49 @@
         "model": "HistGradientBoostingClassifier"
       },
       "highest_precision": {
-        "threshold": 0.9,
-        "accuracy": 0.40628483567172785,
-        "precision": 0.8844444444444445,
-        "recall": 0.012741300380958479,
-        "f1_score": 0.025120711963896866,
-        "specificity": 0.9974991583706055,
-        "balanced_accuracy": 0.505120229375782,
-        "false_positive_count": 52,
-        "false_negative_count": 30839,
-        "true_positive_count": 398,
-        "true_negative_count": 20741,
+        "threshold": 0.7,
+        "accuracy": 0.6251201230059581,
+        "precision": 0.7831627727360494,
+        "recall": 0.5193840637705286,
+        "f1_score": 0.6245645102304006,
+        "specificity": 0.7839657577069206,
+        "balanced_accuracy": 0.6516749107387245,
+        "false_positive_count": 4492,
+        "false_negative_count": 15013,
+        "true_positive_count": 16224,
+        "true_negative_count": 16301,
         "confusion_matrix": [
           [
-            20741,
-            52
+            16301,
+            4492
           ],
           [
-            30839,
-            398
+            15013,
+            16224
           ]
         ],
         "model": "HistGradientBoostingClassifier"
       },
       "highest_recall": {
-        "threshold": 0.1,
-        "accuracy": 0.6370939842398616,
-        "precision": 0.6236118059029515,
-        "recall": 0.997695041137113,
-        "f1_score": 0.7674974141752451,
-        "specificity": 0.0953686336747944,
-        "balanced_accuracy": 0.5465318374059537,
-        "false_positive_count": 18810,
-        "false_negative_count": 72,
-        "true_positive_count": 31165,
-        "true_negative_count": 1983,
+        "threshold": 0.3,
+        "accuracy": 0.6868152988660389,
+        "precision": 0.6629514918862328,
+        "recall": 0.9730447866312386,
+        "f1_score": 0.7886099760005189,
+        "specificity": 0.2568171980955129,
+        "balanced_accuracy": 0.6149309923633758,
+        "false_positive_count": 15453,
+        "false_negative_count": 842,
+        "true_positive_count": 30395,
+        "true_negative_count": 5340,
         "confusion_matrix": [
           [
-            1983,
-            18810
+            5340,
+            15453
           ],
           [
-            72,
-            31165
+            842,
+            30395
           ]
         ],
         "model": "HistGradientBoostingClassifier"
