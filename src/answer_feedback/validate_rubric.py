@@ -106,9 +106,9 @@ def validate_rubric(rubric_path=RUBRIC_PATH):
 
         for pt_idx, pt in enumerate(pts):
             if not isinstance(pt, list) or len(pt) == 0:
-                validation_errors.append(f"{qid} Point #{pt_idx+1}: Not a non-empty list of keywords/phrases.")
+                validation_errors.append(f"{qid} Point #{pt_idx + 1}: Not a non-empty list of keywords/phrases.")
             elif any(not isinstance(phrase, str) or not phrase.strip() for phrase in pt):
-                validation_errors.append(f"{qid} Point #{pt_idx+1}: Contains blank or non-string phrases.")
+                validation_errors.append(f"{qid} Point #{pt_idx + 1}: Contains blank or non-string phrases.")
 
         total_points_count += len(pts)
         status = "OK" if not any(err.startswith(qid) for err in validation_errors) else "FAIL"
@@ -132,4 +132,3 @@ def validate_rubric(rubric_path=RUBRIC_PATH):
 
 if __name__ == "__main__":
     validate_rubric()
-

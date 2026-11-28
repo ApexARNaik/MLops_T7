@@ -73,11 +73,23 @@ are committed, `/health` works and `/ready` correctly returns `503`.
 
 ## DVC and MLflow
 
-DVC is initialized and its two local remotes are configured in `.dvc/config`.
-The root `dvc.yaml` has no stages yet: AT/AV data, preprocessing and training
-pipelines have not been delivered, and this workstream does not download or
-track their datasets. Run `dvc repro` after those pipeline stages are
-integrated. Never add raw datasets or `*.db` files to Git.
+DVC is initialized with remotes configured in `.dvc/config`. The unified pipeline
+spans:
+
+- Root [dvc.yaml](dvc.yaml) + [params.yaml](params.yaml): Feature A (`hobby_learning_baseline`, `hobby_learning_lr`, `hobby_learning_hgb`, `hobby_learning_threshold`)
+- [src/answer_feedback/dvc.yaml](src/answer_feedback/dvc.yaml): Feature B (`features`, `train`)
+- [data/hobby_learning.dvc](data/hobby_learning.dvc): Tracked Feature A dataset directory
+
+To inspect and reproduce the pipelines from the repository root (once DVC remote cache is available):
+
+```powershell
+dvc dag
+dvc status
+dvc pull
+dvc repro
+```
+
+Never add raw datasets or `*.db` files to Git.
 
 The PRD specifies separate local MLflow tracking stores:
 

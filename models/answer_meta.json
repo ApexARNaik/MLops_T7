@@ -1,5 +1,6 @@
 {
-  "model_name": "baseline_question_mean",
+  "model_name": "study-assistant-answer-scoring-model",
+  "algorithm": "baseline_question_mean",
   "model_version": "1.0.0",
   "mlflow_run_id": "b95d2942fe9c433f9d0e200f616b6f9e",
   "git_commit": "faa0d65ecd2bae05021f047e1754bbae5b9812c5",

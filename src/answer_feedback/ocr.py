@@ -38,9 +38,7 @@ class EasyOCREngine:
             try:
                 import easyocr
             except ImportError as exc:
-                raise OCRProcessingError(
-                    "EasyOCR is unavailable; install the development OCR dependencies."
-                ) from exc
+                raise OCRProcessingError("EasyOCR is unavailable; install the development OCR dependencies.") from exc
             self._reader = easyocr.Reader(list(self._languages), gpu=False)
         return self._reader
 
@@ -61,9 +59,7 @@ class EasyOCREngine:
             try:
                 confidence = float(result[2])
             except (TypeError, ValueError, OverflowError) as exc:
-                raise OCRProcessingError(
-                    "The OCR engine returned an invalid confidence."
-                ) from exc
+                raise OCRProcessingError("The OCR engine returned an invalid confidence.") from exc
             if not math.isfinite(confidence):
                 raise OCRProcessingError("The OCR engine returned an invalid confidence.")
             if text:
@@ -122,9 +118,7 @@ def requires_human_review(
     if len(text.split()) < MIN_ANSWER_WORDS_FOR_AUTO_SCORING:
         return True
     return confidence is not None and (
-        not math.isfinite(confidence)
-        or not 0 <= confidence <= 1
-        or confidence < MIN_OCR_CONFIDENCE_FOR_AUTO_SCORING
+        not math.isfinite(confidence) or not 0 <= confidence <= 1 or confidence < MIN_OCR_CONFIDENCE_FOR_AUTO_SCORING
     )
 
 
@@ -157,16 +151,12 @@ def process_all_pdfs(
     pages_path = output_path / "ocr_pages"
     pages_path.mkdir(parents=True, exist_ok=True)
     selected_engine = engine or EasyOCREngine()
-    answer_pages: dict[str, dict[str, list[tuple[str, float]]]] = defaultdict(
-        lambda: defaultdict(list)
-    )
+    answer_pages: dict[str, dict[str, list[tuple[str, float]]]] = defaultdict(lambda: defaultdict(list))
 
     for pdf_path in pdf_paths:
         for page_number, image in enumerate(render_pdf_pages(pdf_path), start=1):
             page_text, confidence = selected_engine.transcribe(image)
-            (pages_path / f"{pdf_path.stem}_page_{page_number:03}.txt").write_text(
-                page_text, encoding="utf-8"
-            )
+            (pages_path / f"{pdf_path.stem}_page_{page_number:03}.txt").write_text(page_text, encoding="utf-8")
             for qid, answer in segment_answers(page_text).items():
                 answer_pages[pdf_path.stem][qid].append((answer, confidence))
 
@@ -193,9 +183,7 @@ def process_all_pdfs(
         writer.writerows(rows)
 
     expected_pairs = len(pdf_paths) * len(SHORT_ANSWER_QIDS)
-    found_pairs = sum(
-        qid in questions for questions in answer_pages.values() for qid in SHORT_ANSWER_QIDS
-    )
+    found_pairs = sum(qid in questions for questions in answer_pages.values() for qid in SHORT_ANSWER_QIDS)
     coverage = found_pairs / expected_pairs
     print(f"OCR question coverage: {coverage:.1%}")
     return coverage

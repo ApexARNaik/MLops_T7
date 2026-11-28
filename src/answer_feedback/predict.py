@@ -21,7 +21,6 @@ Features & Requirements:
 - Returns the exact prediction envelope expected by FastAPI.
 """
 
-import os
 import json
 import logging
 from pathlib import Path
@@ -37,7 +36,6 @@ from src.answer_feedback.feedback import (
 from src.answer_feedback.features import (
     compute_rubric_coverage,
     normalize_text,
-    compute_word_counts,
     TfidfSimilarityEngine,
 )
 
@@ -222,17 +220,21 @@ def evaluate(
             tfidf_cos = tfidf_engine.compute_similarity(qid, raw_answer)
 
             # Predict using model: pass dataframe matching feature columns
-            feat_df = pd.DataFrame([{
-                "qid": qid,
-                "tfidf_cos": tfidf_cos,
-                "coverage": coverage,
-                "max_point_hit": max_point_hit,
-                "n_words": n_words,
-                "log_words": round(float(np.log1p(n_words)), 4),
-                "question_mean_mark": 1.0,
-                "max_mark": max_mark,
-                "is_missing": 0
-            }])
+            feat_df = pd.DataFrame(
+                [
+                    {
+                        "qid": qid,
+                        "tfidf_cos": tfidf_cos,
+                        "coverage": coverage,
+                        "max_point_hit": max_point_hit,
+                        "n_words": n_words,
+                        "log_words": round(float(np.log1p(n_words)), 4),
+                        "question_mean_mark": 1.0,
+                        "max_mark": max_mark,
+                        "is_missing": 0,
+                    }
+                ]
+            )
 
             try:
                 raw_pred = float(model.predict(feat_df)[0])
@@ -289,9 +291,7 @@ def evaluate(
         "model_name": model_name,
         "model_version": model_version,
         "warnings": warnings,
-        "data": {
-            "results": results
-        }
+        "data": {"results": results},
     }
     return response
 
@@ -307,6 +307,7 @@ def rubric_score(answer_text: Optional[str], rubric_item: Dict[str, Any]) -> flo
 # Backwards compatibility class for tests/answer_feedback/
 class AnswerScorer:
     """Wrapper class retained for backward compatibility with previous test suites."""
+
     def __init__(self, *args, **kwargs):
         rubric_path = kwargs.get("rubric_path")
         if rubric_path and Path(rubric_path).exists():
@@ -322,16 +323,18 @@ class AnswerScorer:
             except Exception:
                 self.model = None
 
-    def predict(self, qid: str, answer_text: Optional[str], ocr_conf: Optional[float] = None, **kwargs) -> Dict[str, Any]:
+    def predict(
+        self, qid: str, answer_text: Optional[str], ocr_conf: Optional[float] = None, **kwargs
+    ) -> Dict[str, Any]:
         if qid not in self.rubric:
             return {
                 "qid": qid,
                 "predicted_mark": np.nan,
                 "prediction_method": "unknown_qid",
                 "requires_review": True,
-                "error": f"Unknown question {qid}"
+                "error": f"Unknown question {qid}",
             }
-        
+
         if not answer_text or not str(answer_text).strip():
             return {
                 "qid": qid,
@@ -358,10 +361,9 @@ class AnswerScorer:
             pred_mark = item["estimated_mark"]
             method = "model"
 
-        requires_review = (
-            (ocr_conf is not None and ocr_conf < OCR_CONF_REVIEW_THRESHOLD)
-            or len(str(answer_text).split()) < MIN_WORD_COUNT
-        )
+        requires_review = (ocr_conf is not None and ocr_conf < OCR_CONF_REVIEW_THRESHOLD) or len(
+            str(answer_text).split()
+        ) < MIN_WORD_COUNT
 
         return {
             "qid": qid,

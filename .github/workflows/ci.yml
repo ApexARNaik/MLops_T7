@@ -46,11 +46,11 @@ jobs:
 
       - name: Lint with Ruff
         run: |
-          ruff check src/api src/hobby_learning src/common
+          ruff check src/api src/hobby_learning src/answer_feedback src/common
 
       - name: Format check with Ruff
         run: |
-          ruff format --check src/api src/hobby_learning src/common
+          ruff format --check src/api src/hobby_learning src/answer_feedback src/common
 
       - name: Dependency vulnerability scan (pip-audit)
         run: |

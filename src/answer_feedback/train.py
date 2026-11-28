@@ -50,8 +50,10 @@ from src.answer_feedback.features import (
     DEFAULT_RUBRIC_JSON,
 )
 
+from src.common.params import get_seed, load_params
+
 # MLflow and export configuration
-MLFLOW_TRACKING_URI = "sqlite:///mlflow_B.db"
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow_B.db")
 MLFLOW_EXPERIMENT = "answer_feedback"
 REGISTERED_MODEL_NAME = "study-assistant-answer-scoring-model"
 MODEL_ALIAS = "champion"
@@ -63,8 +65,9 @@ DOCS_DIR = "docs"
 SUMMARY_CSV_PATH = os.path.join(DOCS_DIR, "model_comparison_results.csv")
 PER_Q_MAE_PATH = os.path.join(DOCS_DIR, "per_question_mae.csv")
 
-N_FOLDS = 5
-RANDOM_SEED = 42
+_PARAMS = load_params()
+N_FOLDS = int(_PARAMS.get("answer_feedback", {}).get("cv_folds", 5))
+RANDOM_SEED = get_seed()
 
 
 # ---------------------------------------------------------------------------
@@ -404,7 +407,8 @@ def train_and_compare_models():
     ]
 
     meta = {
-        "model_name": best_model_name,
+        "model_name": REGISTERED_MODEL_NAME,
+        "algorithm": best_model_name,
         "model_version": "1.0.0",
         "mlflow_run_id": best_info["run_id"],
         "git_commit": git_commit,

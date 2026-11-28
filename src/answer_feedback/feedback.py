@@ -9,7 +9,6 @@ using rubric keyword point matching without LLMs or external APIs.
 """
 
 from typing import Any, Dict, List, Optional
-import numpy as np
 
 from src.answer_feedback.features import normalize_text
 
@@ -20,11 +19,11 @@ def compute_point_breakdown(
 ) -> tuple[List[str], List[str]]:
     """
     Computes matched_points and missing_points based on actual rubric keyword variants.
-    
+
     Matching rules:
       - Exact normalized subphrase in answer text, OR
       - >= 60% token overlap with any variant list of the rubric point.
-      
+
     Returns:
       (matched_points, missing_points):
         matched_points: list of descriptive concept strings that were hit
@@ -32,10 +31,7 @@ def compute_point_breakdown(
     """
     if answer_text is None or not str(answer_text).strip():
         # Completely missing answer: all rubric points are missed
-        all_points = [
-            variants[0] if variants else "key concept"
-            for variants in rubric_item.get("points", [])
-        ]
+        all_points = [variants[0] if variants else "key concept" for variants in rubric_item.get("points", [])]
         return [], all_points
 
     norm_answer = normalize_text(answer_text)
@@ -98,31 +94,23 @@ def build_deterministic_feedback(
 
     # 1. Deduction rationale
     if not answer_text or not str(answer_text).strip():
-        deduction_rationale = (
-            "No answer was detected. Full marks deducted pending human verification."
-        )
+        deduction_rationale = "No answer was detected. Full marks deducted pending human verification."
     elif len(answer_text.split()) < 3:
         deduction_rationale = (
             f"The response is only {len(answer_text.split())} word(s) long and lacked key explanatory concepts."
         )
     elif missing_points:
         missing_str = ", ".join(f"'{p}'" for p in missing_points)
-        deduction_rationale = (
-            f"Deducted for omission of key expected concept(s): {missing_str}."
-        )
+        deduction_rationale = f"Deducted for omission of key expected concept(s): {missing_str}."
     else:
         deduction_rationale = "No deductions. All core rubric concepts were addressed."
 
     # 2. Improvement suggestion
     if missing_points:
         missing_str = ", ".join(f"'{p}'" for p in missing_points)
-        improvement_suggestion = (
-            f"To achieve full marks, ensure your answer explicitly discusses {missing_str} as detailed in the answer key."
-        )
+        improvement_suggestion = f"To achieve full marks, ensure your answer explicitly discusses {missing_str} as detailed in the answer key."
     else:
-        improvement_suggestion = (
-            "Excellent answer! Keep providing clear, concise definitions matching key terminology."
-        )
+        improvement_suggestion = "Excellent answer! Keep providing clear, concise definitions matching key terminology."
 
     # 3. Overall feedback summary text
     feedback_lines = []
@@ -159,10 +147,17 @@ def build_deterministic_feedback(
 # Backwards compatibility functions for tests
 def _load_rubric(rubric_path=None):
     from src.answer_feedback.predict import load_rubric
+
     return load_rubric()
 
 
-def generate_feedback(qid: str, answer_text: Optional[str], predicted_mark: Optional[float], rubric: Dict[str, Any], ocr_conf: Optional[float] = None):
+def generate_feedback(
+    qid: str,
+    answer_text: Optional[str],
+    predicted_mark: Optional[float],
+    rubric: Dict[str, Any],
+    ocr_conf: Optional[float] = None,
+):
     rubric_item = rubric.get(qid)
     if not rubric_item:
         return {"qid": qid, "error": f"Unknown question {qid}", "requires_review": True}
@@ -174,7 +169,7 @@ def generate_feedback(qid: str, answer_text: Optional[str], predicted_mark: Opti
         review_reasons.append("Answer is empty")
     if ocr_conf is not None and ocr_conf < 0.60:
         review_reasons.append(f"Low OCR confidence ({ocr_conf:.2f} < 0.60)")
-    
+
     details = build_deterministic_feedback(
         qid=qid,
         answer_text=answer_text,
@@ -197,4 +192,3 @@ def generate_feedback(qid: str, answer_text: Optional[str], predicted_mark: Opti
         "requires_review": requires_review,
         "ocr_warning": f"Low OCR confidence ({ocr_conf:.2f})" if (ocr_conf is not None and ocr_conf < 0.60) else None,
     }
-

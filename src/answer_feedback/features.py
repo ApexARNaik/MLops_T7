@@ -34,7 +34,6 @@ Leakage & Integrity Constraints:
 """
 
 import os
-import re
 import json
 import string
 import numpy as np
@@ -138,6 +137,7 @@ class TfidfSimilarityEngine:
     Ensures safe fitting on reference text (and optionally permitted training text)
     without leaking test fold student answers.
     """
+
     def __init__(self, rubric: Dict[str, Any], additional_train_texts: Optional[List[str]] = None):
         self.rubric = rubric
         self.vectorizers: Dict[str, TfidfVectorizer] = {}
@@ -203,7 +203,7 @@ def extract_features_for_pair(
     rubric: Dict[str, Any],
     tfidf_engine: TfidfSimilarityEngine,
     question_means: Dict[str, float],
-    true_mark: Optional[float] = None
+    true_mark: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Computes all specified features for a single student-question pair.
@@ -241,7 +241,7 @@ def extract_features_for_pair(
         "ocr_conf": round(conf_val, 4) if not np.isnan(conf_val) else np.nan,
         "question_mean_mark": round(q_mean, 4),
         "max_mark": max_mark,
-        "is_missing": is_missing
+        "is_missing": is_missing,
     }
 
     if true_mark is not None and not pd.isna(true_mark):
@@ -254,7 +254,7 @@ def generate_feature_dataset(
     ocr_csv: str = DEFAULT_OCR_CSV,
     rubric_json: str = DEFAULT_RUBRIC_JSON,
     marks_csv: str = PROCESSED_MARKS_CSV,
-    output_path: str = OUTPUT_FEATURES_CSV
+    output_path: str = OUTPUT_FEATURES_CSV,
 ) -> pd.DataFrame:
     """
     Generates the processed feature dataset by combining:
@@ -318,7 +318,7 @@ def generate_feature_dataset(
             rubric=rubric,
             tfidf_engine=tfidf_engine,
             question_means=question_means,
-            true_mark=t_mark
+            true_mark=t_mark,
         )
         records.append(feat)
 

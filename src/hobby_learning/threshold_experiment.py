@@ -26,6 +26,7 @@ from sklearn.metrics import (
     recall_score,
 )
 
+from src.common.params import load_params
 from src.hobby_learning.train import (
     DEFAULT_EVENTS_PATH,
     FEATURE_COLUMNS,
@@ -37,7 +38,7 @@ from src.hobby_learning.train import (
 from src.hobby_learning.train_hgb import build_hgb_pipeline
 from src.hobby_learning.train_lr import build_logistic_regression_pipeline
 
-THRESHOLDS: List[float] = [
+_DEFAULT_THRESHOLDS: List[float] = [
     0.10,
     0.15,
     0.20,
@@ -56,6 +57,10 @@ THRESHOLDS: List[float] = [
     0.85,
     0.90,
 ]
+THRESHOLDS: List[float] = list(load_params().get("hobby_learning", {}).get("threshold_grid", _DEFAULT_THRESHOLDS))
+THRESHOLDS: List[float] = list(
+    load_params().get("hobby_learning", {}).get("threshold_grid", _DEFAULT_THRESHOLDS)
+)
 
 REPORTS_DIR = Path("reports/hobby_learning/threshold_analysis")
 

@@ -1,0 +1,58 @@
+stages:
+  hobby_learning_baseline:
+    cmd: python -m src.hobby_learning.train
+    deps:
+      - src/hobby_learning/train.py
+      - src/hobby_learning/data.py
+      - data/hobby_learning
+    params:
+      - seed
+      - hobby_learning.dataset_dir
+    outs:
+      - models/hobby_learning/baseline_model.joblib:
+          cache: false
+    metrics:
+      - models/hobby_learning/metadata.json:
+          cache: false
+
+  hobby_learning_lr:
+    cmd: python -m src.hobby_learning.train_lr
+    deps:
+      - src/hobby_learning/train_lr.py
+      - src/hobby_learning/train.py
+      - data/hobby_learning
+    params:
+      - seed
+    outs:
+      - models/hobby_learning/logistic_regression.joblib:
+          cache: false
+    metrics:
+      - models/hobby_learning/logistic_regression_metadata.json:
+          cache: false
+
+  hobby_learning_hgb:
+    cmd: python -m src.hobby_learning.train_hgb
+    deps:
+      - src/hobby_learning/train_hgb.py
+      - src/hobby_learning/train.py
+      - data/hobby_learning
+    params:
+      - seed
+    outs:
+      - models/hobby_learning/hist_gradient_boosting.joblib:
+          cache: false
+    metrics:
+      - models/hobby_learning/hist_gradient_boosting_metadata.json:
+          cache: false
+
+  hobby_learning_threshold:
+    cmd: python -m src.hobby_learning.threshold_experiment
+    deps:
+      - src/hobby_learning/threshold_experiment.py
+      - models/hobby_learning/logistic_regression.joblib
+      - models/hobby_learning/hist_gradient_boosting.joblib
+    params:
+      - hobby_learning.threshold_grid
+    outs:
+      - reports/hobby_learning/threshold_analysis/threshold_results.json:
+          cache: false

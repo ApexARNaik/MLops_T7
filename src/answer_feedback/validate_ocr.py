@@ -23,7 +23,6 @@ Tasks performed:
 
 import os
 import sys
-import json
 import datetime
 import numpy as np
 import pandas as pd
@@ -34,19 +33,19 @@ import pandas as pd
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OCR_CSV = os.path.join(REPO_ROOT, "data", "answer_feedback", "interim", "answers_ocr.csv")
 PDF_DIR = os.path.join(REPO_ROOT, "data", "answer_feedback", "raw", "Student_Pdf")
-MARKS_CSV = os.path.join(REPO_ROOT, "data", "answer_feedback", "raw",
-                         "Teacher_manual_marks_Anonymized.csv")
+MARKS_CSV = os.path.join(REPO_ROOT, "data", "answer_feedback", "raw", "Teacher_manual_marks_Anonymized.csv")
 DOCS_DIR = os.path.join(REPO_ROOT, "docs")
 REPORT_PATH = os.path.join(DOCS_DIR, "ocr_validation.md")
 
 EXPECTED_COLUMNS = ["student_id", "qid", "answer_text", "ocr_conf", "source"]
 VALID_QIDS = {f"Q{i}" for i in range(21, 36)}  # Q21 … Q35
-COVERAGE_FALLBACK_THRESHOLD = 0.60              # recommend manual transcription below this
+COVERAGE_FALLBACK_THRESHOLD = 0.60  # recommend manual transcription below this
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _anon_student(sid: str, mapping: dict) -> str:
     """Return a stable anonymised label (S-1, S-2, …) for a student_id."""
@@ -68,6 +67,7 @@ def _conf_histogram(series: pd.Series, bins=5) -> str:
 # ---------------------------------------------------------------------------
 # Validation logic
 # ---------------------------------------------------------------------------
+
 
 def validate_ocr_csv(csv_path: str = OCR_CSV) -> dict:
     results = {}
@@ -139,11 +139,9 @@ def validate_ocr_csv(csv_path: str = OCR_CSV) -> dict:
     results["duplicate_examples"] = []
     if not dup_df.empty:
         for (sid, qid), grp in dup_df.groupby(["student_id", "qid"]):
-            results["duplicate_examples"].append({
-                "student_anon": _anon_student(sid, anon_map),
-                "qid": qid,
-                "count": len(grp)
-            })
+            results["duplicate_examples"].append(
+                {"student_anon": _anon_student(sid, anon_map), "qid": qid, "count": len(grp)}
+            )
 
     # ------------------------------------------------------------------
     # 6. Empty / whitespace-only answer_text
@@ -159,13 +157,13 @@ def validate_ocr_csv(csv_path: str = OCR_CSV) -> dict:
     if len(conf_series) > 0:
         results["conf_stats"] = {
             "count": int(len(conf_series)),
-            "mean":  round(float(conf_series.mean()), 4),
-            "std":   round(float(conf_series.std()), 4),
-            "min":   round(float(conf_series.min()), 4),
-            "p25":   round(float(conf_series.quantile(0.25)), 4),
-            "p50":   round(float(conf_series.quantile(0.50)), 4),
-            "p75":   round(float(conf_series.quantile(0.75)), 4),
-            "max":   round(float(conf_series.max()), 4),
+            "mean": round(float(conf_series.mean()), 4),
+            "std": round(float(conf_series.std()), 4),
+            "min": round(float(conf_series.min()), 4),
+            "p25": round(float(conf_series.quantile(0.25)), 4),
+            "p50": round(float(conf_series.quantile(0.50)), 4),
+            "p75": round(float(conf_series.quantile(0.75)), 4),
+            "max": round(float(conf_series.max()), 4),
         }
         results["conf_low_pct"] = round(float((conf_series < 0.40).mean() * 100), 1)
         results["conf_mid_pct"] = round(float(((conf_series >= 0.40) & (conf_series < 0.70)).mean() * 100), 1)
@@ -178,7 +176,7 @@ def validate_ocr_csv(csv_path: str = OCR_CSV) -> dict:
     # ------------------------------------------------------------------
     # 8. Coverage calculation
     # ------------------------------------------------------------------
-    n_students_in_csv = results["unique_students"]
+    results["unique_students"]
     expected_students = results["expected_students"]
 
     # Theoretical max: every student answers every short-answer question
@@ -212,8 +210,7 @@ def validate_ocr_csv(csv_path: str = OCR_CSV) -> dict:
     # Students not covered at all
     all_pdf_students: list = []
     if os.path.exists(PDF_DIR):
-        all_pdf_students = [os.path.splitext(f)[0] for f in os.listdir(PDF_DIR)
-                            if f.lower().endswith(".pdf")]
+        all_pdf_students = [os.path.splitext(f)[0] for f in os.listdir(PDF_DIR) if f.lower().endswith(".pdf")]
     covered_students = set(df["student_id"].unique())
     missing_students = [s for s in sorted(all_pdf_students) if s not in covered_students]
     results["students_with_no_ocr_data"] = missing_students
@@ -246,12 +243,14 @@ def validate_ocr_csv(csv_path: str = OCR_CSV) -> dict:
         sampled = sample_df
 
     for _, row in sampled.iterrows():
-        samples.append({
-            "student_anon": _anon_student(row["student_id"], anon_map),
-            "qid": row["qid"],
-            "answer_preview": str(row["answer_text"])[:120].replace("\n", " "),
-            "ocr_conf": round(float(row["ocr_conf"]), 3)
-        })
+        samples.append(
+            {
+                "student_anon": _anon_student(row["student_id"], anon_map),
+                "qid": row["qid"],
+                "answer_preview": str(row["answer_text"])[:120].replace("\n", " "),
+                "ocr_conf": round(float(row["ocr_conf"]), 3),
+            }
+        )
     results["sample_answers"] = samples
 
     # ------------------------------------------------------------------
@@ -268,6 +267,7 @@ def validate_ocr_csv(csv_path: str = OCR_CSV) -> dict:
 # ---------------------------------------------------------------------------
 # Report generation
 # ---------------------------------------------------------------------------
+
 
 def build_markdown_report(r: dict) -> str:
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -306,8 +306,8 @@ def build_markdown_report(r: dict) -> str:
     lines += [
         "## 1. File Overview",
         "",
-        f"| Property | Value |",
-        f"|---|---|",
+        "| Property | Value |",
+        "|---|---|",
         f"| Path | `{r['csv_path']}` |",
         f"| File size | {r['file_size_kb']} KB |",
         f"| Total rows (raw) | {r['raw_rows']} |",
@@ -332,8 +332,8 @@ def build_markdown_report(r: dict) -> str:
     lines += [
         "## 3. Student Coverage",
         "",
-        f"| Metric | Value |",
-        f"|---|---|",
+        "| Metric | Value |",
+        "|---|---|",
         f"| Students in CSV | {r['unique_students']} |",
         f"| Expected (PDFs on disk) | {r['expected_students']} |",
         f"| Students with zero OCR data | {r['n_missing_students']} |",
@@ -347,8 +347,8 @@ def build_markdown_report(r: dict) -> str:
     lines += [
         "## 4. Question ID Coverage",
         "",
-        f"| Metric | Value |",
-        f"|---|---|",
+        "| Metric | Value |",
+        "|---|---|",
         f"| Unique QIDs in CSV | {r['n_unique_qids']} |",
         f"| Valid QIDs (Q21–Q35) | {len([q for q in r['unique_qids'] if q in VALID_QIDS])} |",
         f"| Invalid / unexpected QIDs | {len(r['invalid_qids_found'])} |",
@@ -360,8 +360,8 @@ def build_markdown_report(r: dict) -> str:
     lines += [
         "## 5. Student–Question Pair Counts",
         "",
-        f"| Metric | Count |",
-        f"|---|---|",
+        "| Metric | Count |",
+        "|---|---|",
         f"| Total rows | {r['raw_rows']} |",
         f"| Valid pairs (QID in Q21–Q35) | {r['valid_pairs']} |",
         f"| Invalid QID rows | {r['invalid_qid_rows']} |",
@@ -403,8 +403,8 @@ def build_markdown_report(r: dict) -> str:
     cs = r.get("conf_stats", {})
     if cs:
         lines += [
-            f"| Statistic | Value |",
-            f"|---|---|",
+            "| Statistic | Value |",
+            "|---|---|",
             f"| Count | {cs['count']} |",
             f"| Mean | {cs['mean']} |",
             f"| Std Dev | {cs['std']} |",
@@ -414,7 +414,7 @@ def build_markdown_report(r: dict) -> str:
             f"| 75th pct | {cs['p75']} |",
             f"| Max | {cs['max']} |",
             "",
-            f"**Confidence bands:**",
+            "**Confidence bands:**",
             f"- 🔴 Low  (< 0.40): {r['conf_low_pct']}%",
             f"- 🟡 Mid  (0.40–0.70): {r['conf_mid_pct']}%",
             f"- 🟢 High (≥ 0.70): {r['conf_high_pct']}%",
@@ -431,8 +431,8 @@ def build_markdown_report(r: dict) -> str:
     lines += [
         "## 9. Coverage Analysis",
         "",
-        f"| Metric | Value |",
-        f"|---|---|",
+        "| Metric | Value |",
+        "|---|---|",
         f"| Theoretical max pairs ({r['expected_students']} students × 15 Qs) | {r['theoretical_max_pairs']} |",
         f"| Ground-truth attempted (from teacher CSV) | {r.get('actual_attempted_gt', 'N/A')} |",
         f"| Non-empty valid pairs extracted | {r['non_empty_valid_pairs']} |",
@@ -541,6 +541,7 @@ def build_markdown_report(r: dict) -> str:
 # Entry point
 # ---------------------------------------------------------------------------
 
+
 def main():
     print("=" * 70)
     print("OCR OUTPUT VALIDATION")
@@ -595,4 +596,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

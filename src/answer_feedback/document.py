@@ -63,8 +63,6 @@ def render_pdf_pages(
                 pixmap = page.get_pixmap(dpi=dpi, alpha=False)
             except (RuntimeError, ValueError) as exc:
                 raise PDFProcessingError("A PDF page could not be rendered.") from exc
-            yield np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(
-                pixmap.height, pixmap.width, pixmap.n
-            ).copy()
+            yield np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(pixmap.height, pixmap.width, pixmap.n).copy()
     finally:
         document.close()

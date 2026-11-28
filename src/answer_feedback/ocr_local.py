@@ -15,7 +15,6 @@ Pipeline steps:
 """
 
 import os
-import sys
 import re
 import json
 import argparse
@@ -76,13 +75,7 @@ def extract_page_ocr(reader, image_np: np.ndarray) -> list:
             continue
         top_y = min(p[1] for p in bbox)
         left_x = min(p[0] for p in bbox)
-        sorted_results.append({
-            "bbox": bbox,
-            "top_y": top_y,
-            "left_x": left_x,
-            "text": text_clean,
-            "conf": float(prob)
-        })
+        sorted_results.append({"bbox": bbox, "top_y": top_y, "left_x": left_x, "text": text_clean, "conf": float(prob)})
 
     # Sort primarily by vertical position (allowing a small line tolerance), then by horizontal
     sorted_results.sort(key=lambda item: (round(item["top_y"] / 25) * 25, item["left_x"]))
@@ -93,16 +86,13 @@ def segment_short_answers(extracted_blocks_all_pages: list) -> dict:
     """
     Segments OCR tokens across all pages of a student's answer sheet
     into short-answer questions Q21-Q35 using regex patterns.
-    
+
     Returns a dictionary of:
       qid -> {'answer_text': str, 'ocr_conf': float, 'n_tokens': int}
     """
     # Regex to capture question numbers 21 to 35
     # Matches patterns like: "21.", "21)", "Q21", "Q.21", "21 -", "21:"
-    q_marker_regex = re.compile(
-        r'^(?:Q(?:uestion)?\.?\s*)?(2[1-9]|3[0-5])[\s\.\)\-:]*(.*)$',
-        re.IGNORECASE
-    )
+    q_marker_regex = re.compile(r"^(?:Q(?:uestion)?\.?\s*)?(2[1-9]|3[0-5])[\s\.\)\-:]*(.*)$", re.IGNORECASE)
 
     current_qid = None
     question_buffers = {f"Q{i}": {"texts": [], "confs": []} for i in range(21, 36)}
@@ -139,7 +129,7 @@ def segment_short_answers(extracted_blocks_all_pages: list) -> dict:
                 segmented[qid] = {
                     "answer_text": full_text,
                     "ocr_conf": round(avg_conf, 4),
-                    "n_tokens": len(buf["texts"])
+                    "n_tokens": len(buf["texts"]),
                 }
     return segmented
 
@@ -241,7 +231,6 @@ def process_all_student_pdfs(
             print("\n[RESUME] No checkpoint found — starting fresh.")
     else:
         done_ids = set()
-        checkpoint_records = []
         if os.path.exists(checkpoint_path):
             os.remove(checkpoint_path)
             print("[RESTART] Cleared existing checkpoint.")
@@ -272,10 +261,7 @@ def process_all_student_pdfs(
         pdf_path = os.path.join(pdf_dir, pdf_file)
         student_id = os.path.splitext(pdf_file)[0]
         global_idx = skipped + idx
-        print(
-            f"[{global_idx}/{len(pdf_files)}] Processing {student_id} ({pdf_file})...",
-            end="", flush=True
-        )
+        print(f"[{global_idx}/{len(pdf_files)}] Processing {student_id} ({pdf_file})...", end="", flush=True)
 
         try:
             pages = render_pdf_to_images(pdf_path, dpi=dpi)
@@ -337,7 +323,9 @@ def calculate_ocr_metrics(df_ocr: pd.DataFrame, n_students_processed: int):
     segmented_count = len(df_ocr)
     coverage_theoretical = (segmented_count / theoretical_max * 100) if theoretical_max > 0 else 0.0
 
-    print(f"\nSegmentation Coverage (Theoretical Max {theoretical_max}): {coverage_theoretical:.1f}% ({segmented_count}/{theoretical_max})")
+    print(
+        f"\nSegmentation Coverage (Theoretical Max {theoretical_max}): {coverage_theoretical:.1f}% ({segmented_count}/{theoretical_max})"
+    )
 
     # If ground-truth marks CSV is available, compute coverage relative to actually attempted questions
     if os.path.exists(RAW_MARKS_CSV):
@@ -345,7 +333,9 @@ def calculate_ocr_metrics(df_ocr: pd.DataFrame, n_students_processed: int):
         sa_cols = [str(i) for i in range(21, 36)]
         actual_attempts = raw_marks[sa_cols].notnull().sum().sum()
         coverage_attempted = (segmented_count / actual_attempts * 100) if actual_attempts > 0 else 0.0
-        print(f"Segmentation Coverage (Ground-Truth Attempted {actual_attempts}): {coverage_attempted:.1f}% ({segmented_count}/{actual_attempts})")
+        print(
+            f"Segmentation Coverage (Ground-Truth Attempted {actual_attempts}): {coverage_attempted:.1f}% ({segmented_count}/{actual_attempts})"
+        )
 
     if not df_ocr.empty:
         print(f"\nAverage OCR Confidence: {df_ocr['ocr_conf'].mean():.4f}")
@@ -355,18 +345,24 @@ def calculate_ocr_metrics(df_ocr: pd.DataFrame, n_students_processed: int):
 
         # Quality Audit: Low confidence flags (<0.60)
         low_conf = df_ocr[df_ocr["ocr_conf"] < 0.60]
-        print(f"Low Confidence Answers (<0.60, require human review): {len(low_conf)} ({len(low_conf)/len(df_ocr)*100:.1f}%)")
+        print(
+            f"Low Confidence Answers (<0.60, require human review): {len(low_conf)} ({len(low_conf) / len(df_ocr) * 100:.1f}%)"
+        )
 
         # Questions segmented breakdown
         print("\nSegmented answers per question:")
         q_counts = df_ocr["qid"].value_counts().sort_index()
         for qid, cnt in q_counts.items():
-            print(f"  {qid}: {cnt:2d} students segmented (avg conf: {df_ocr[df_ocr['qid']==qid]['ocr_conf'].mean():.2f})")
+            print(
+                f"  {qid}: {cnt:2d} students segmented (avg conf: {df_ocr[df_ocr['qid'] == qid]['ocr_conf'].mean():.2f})"
+            )
 
         # Sample extracted text
         print("\nSample Extracted OCR Text (first 3):")
         for _, row in df_ocr.head(3).iterrows():
-            print(f"  [{row['student_id']} - {row['qid']}] (conf: {row['ocr_conf']:.2f}): \"{row['answer_text'][:80]}...\"")
+            print(
+                f'  [{row["student_id"]} - {row["qid"]}] (conf: {row["ocr_conf"]:.2f}): "{row["answer_text"][:80]}..."'
+            )
 
         print("\nCRITICAL ASSESSMENT OF HANDWRITING OCR:")
         print("  - Handwritten text segmentation from student exams is noisy.")
@@ -377,7 +373,9 @@ def calculate_ocr_metrics(df_ocr: pd.DataFrame, n_students_processed: int):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run local EasyOCR pipeline on student exam PDFs.")
-    parser.add_argument("--limit", type=int, default=None, help="Limit to first N students (e.g. --limit 5 for fast test)")
+    parser.add_argument(
+        "--limit", type=int, default=None, help="Limit to first N students (e.g. --limit 5 for fast test)"
+    )
     parser.add_argument("--dpi", type=int, default=200, help="DPI for PDF rendering (default 200)")
     parser.add_argument("--output", type=str, default=OUTPUT_OCR_CSV, help="Output CSV path")
     parser.add_argument("--no-resume", action="store_true", help="Force full restart, ignoring any existing checkpoint")
@@ -392,4 +390,3 @@ if __name__ == "__main__":
         output_path=args.output,
         resume=not args.no_resume,
     )
-

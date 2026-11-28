@@ -27,14 +27,19 @@ from sklearn.metrics import (
 )
 
 
+import os
+
+from src.common.params import get_seed
+
 # Configuration constants
 DEFAULT_EVENTS_PATH = Path("data/hobby_learning/processed/events.csv")
 MODELS_DIR = Path("models/hobby_learning")
-MLFLOW_TRACKING_URI = "https://dagshub.com/ApexARNaik/MLops_T7.mlflow"
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "https://dagshub.com/ApexARNaik/MLops_T7.mlflow")
 MLFLOW_EXPERIMENT_NAME = "hobby_learning"
 RUN_NAME = "majority_baseline"
 DAGSHUB_REPO_OWNER = "ApexARNaik"
 DAGSHUB_REPO_NAME = "MLops_T7"
+DEFAULT_SEED = get_seed()
 
 # Feature definitions strictly preventing current-row outcome leakage
 TARGET_COLUMN = "correct"
