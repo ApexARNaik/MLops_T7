@@ -38,9 +38,19 @@ copyDirRecursive(srcDir, outDir);
 // 2. Resolve production API Base URL
 const rawApiUrl = process.env.VITE_API_BASE_URL || process.env.API_BASE_URL || '';
 const apiUrl = rawApiUrl.trim().replace(/\/+$/, '');
+const isProd = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
 
 if (apiUrl) {
+  try {
+    new URL(apiUrl);
+  } catch {
+    console.error(`ERROR: Invalid API_BASE_URL "${apiUrl}". Must be a valid http(s) URL.`);
+    process.exit(1);
+  }
   console.log(`Configuring production API_BASE_URL: ${apiUrl}`);
+} else if (isProd) {
+  console.error('ERROR: VITE_API_BASE_URL or API_BASE_URL is required for production builds.');
+  process.exit(1);
 } else {
   console.warn('WARNING: Neither VITE_API_BASE_URL nor API_BASE_URL was provided. Defaulting to http://127.0.0.1:8000');
 }

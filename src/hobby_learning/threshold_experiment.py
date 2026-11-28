@@ -29,6 +29,7 @@ from sklearn.metrics import (
 from src.common.params import load_params
 from src.hobby_learning.train import (
     DEFAULT_EVENTS_PATH,
+    DEFAULT_SEED,
     FEATURE_COLUMNS,
     ORDER_COLUMN,
     TARGET_COLUMN,
@@ -58,9 +59,6 @@ _DEFAULT_THRESHOLDS: List[float] = [
     0.90,
 ]
 THRESHOLDS: List[float] = list(load_params().get("hobby_learning", {}).get("threshold_grid", _DEFAULT_THRESHOLDS))
-THRESHOLDS: List[float] = list(
-    load_params().get("hobby_learning", {}).get("threshold_grid", _DEFAULT_THRESHOLDS)
-)
 
 REPORTS_DIR = Path("reports/hobby_learning/threshold_analysis")
 
@@ -328,11 +326,11 @@ def run_experiment(
 
     # 1. Train models on Training partition only
     print("Training Logistic Regression pipeline...")
-    lr_pipeline = build_logistic_regression_pipeline(feature_cols=FEATURE_COLUMNS, random_state=42)
+    lr_pipeline = build_logistic_regression_pipeline(feature_cols=FEATURE_COLUMNS, random_state=DEFAULT_SEED)
     lr_pipeline.fit(X_train, y_train)
 
     print("Training HistGradientBoosting pipeline...")
-    hgb_pipeline = build_hgb_pipeline(feature_cols=FEATURE_COLUMNS, random_state=42)
+    hgb_pipeline = build_hgb_pipeline(feature_cols=FEATURE_COLUMNS, random_state=DEFAULT_SEED)
     hgb_pipeline.fit(X_train, y_train)
 
     # 2. Predict probabilities on Validation partition for threshold selection

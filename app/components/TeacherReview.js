@@ -113,6 +113,15 @@ export class TeacherReviewComponent {
     });
   }
 
+  escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   async submitApproval() {
     const btn = document.getElementById('btn-approve');
     const resultContent = document.getElementById('approve-result-content');
@@ -131,7 +140,21 @@ export class TeacherReviewComponent {
 
     try {
       let resData;
-      try {
+      let isDemo = false;
+      if (window.DEMO_MODE === true) {
+        isDemo = true;
+        resData = {
+          request_id: 'demo-appr-' + Math.random().toString(36).substring(2, 9),
+          assessment_id: payload.assessment_id,
+          qid: payload.qid,
+          estimated_mark: payload.estimated_mark,
+          approved_mark: payload.approved_mark,
+          max_mark: payload.max_mark,
+          status: 'demo_preview_only',
+          model_name: 'study-assistant-answer-scoring-model',
+          model_version: '1.0.0',
+        };
+      } else {
         const response = await fetch(`${this.apiBaseUrl}/api/v1/answer-feedback/approve`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -140,41 +163,37 @@ export class TeacherReviewComponent {
 
         if (!response.ok) {
           const errJson = await response.json().catch(() => ({}));
-          throw new Error(errJson.detail || `Server error ${response.status}`);
+          const detail = typeof errJson.detail === 'string' ? errJson.detail : `Server error ${response.status}`;
+          throw new Error(detail);
         }
         resData = await response.json();
-      } catch (e) {
-        // Fallback simulation
-        resData = {
-          request_id: 'local-appr-' + Math.random().toString(36).substring(2, 9),
-          assessment_id: payload.assessment_id,
-          qid: payload.qid,
-          estimated_mark: payload.estimated_mark,
-          approved_mark: payload.approved_mark,
-          max_mark: payload.max_mark,
-          status: 'teacher_approved',
-          model_name: 'study-assistant-answer-scoring-model',
-          model_version: '1.0.0',
-        };
       }
 
-      badgesContainer.innerHTML = `
-        <span class="badge badge-success">Status: ${resData.status}</span>
-      `;
+      const safeStatus = this.escapeHtml(resData.status);
+      const safeAssessmentId = this.escapeHtml(resData.assessment_id);
+      const safeQid = this.escapeHtml(resData.qid);
+      const safeModelName = this.escapeHtml(resData.model_name);
+      const safeModelVersion = this.escapeHtml(resData.model_version);
+      const safeRequestId = this.escapeHtml(resData.request_id);
+
+      badgesContainer.innerHTML = isDemo
+        ? `<span class="badge badge-warning">DEMO MODE (Not Committed): ${safeStatus}</span>`
+        : `<span class="badge badge-success">Status: ${safeStatus}</span>`;
 
       resultContent.innerHTML = `
-        <div class="alert alert-success" style="margin-top: 0;">
-          <strong>Grade Approved!</strong> Final score of ${resData.approved_mark.toFixed(1)} / ${resData.max_mark.toFixed(1)} committed for ${resData.qid}.
+        <div class="alert ${isDemo ? 'alert-warning' : 'alert-success'}" style="margin-top: 0;">
+          <strong>${isDemo ? 'Demo Preview Only (Not Committed):' : 'Grade Approved!'}</strong>
+          Score of ${resData.approved_mark.toFixed(1)} / ${resData.max_mark.toFixed(1)} ${isDemo ? 'simulated' : 'committed'} for ${safeQid}.
         </div>
 
         <div class="result-box">
           <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
             <span style="color: var(--text-muted); font-size: 0.85rem;">Assessment ID:</span>
-            <strong>${resData.assessment_id}</strong>
+            <strong>${safeAssessmentId}</strong>
           </div>
           <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
             <span style="color: var(--text-muted); font-size: 0.85rem;">Question:</span>
-            <strong>${resData.qid}</strong>
+            <strong>${safeQid}</strong>
           </div>
           <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
             <span style="color: var(--text-muted); font-size: 0.85rem;">AI Estimate:</span>
@@ -186,18 +205,19 @@ export class TeacherReviewComponent {
           </div>
           <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
             <span style="color: var(--text-muted); font-size: 0.85rem;">Governance Model:</span>
-            <span>${resData.model_name} (v${resData.model_version})</span>
+            <span>${safeModelName} (v${safeModelVersion})</span>
           </div>
         </div>
 
         <div style="font-size: 0.75rem; color: var(--text-subtle); margin-top: 1rem;">
-          Audit Request ID: <code>${resData.request_id}</code>
+          Audit Request ID: <code>${safeRequestId}</code>
         </div>
       `;
     } catch (err) {
+      badgesContainer.innerHTML = `<span class="badge badge-warning">Approval Failed</span>`;
       resultContent.innerHTML = `
         <div class="alert alert-warning">
-          <strong>Approval Error:</strong> ${err.message}
+          <strong>Approval Error:</strong> ${this.escapeHtml(err.message)}
         </div>
       `;
     } finally {

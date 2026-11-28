@@ -27,6 +27,14 @@ def test_params_yaml_loaded_and_consumed():
     assert threshold_experiment.THRESHOLDS == list(params["hobby_learning"]["threshold_grid"])
 
 
+def test_params_yaml_override_takes_effect(tmp_path):
+    custom_params = tmp_path / "params.yaml"
+    custom_params.write_text("seed: 123\nhobby_learning:\n  threshold_grid: [0.25, 0.75]\n", encoding="utf-8")
+    loaded = load_params(custom_params)
+    assert get_seed(custom_params) == 123
+    assert loaded["hobby_learning"]["threshold_grid"] == [0.25, 0.75]
+
+
 def test_hobby_learning_model_quality_and_no_leakage():
     meta = json.loads((REPO_ROOT / "models" / "learning_meta.json").read_text(encoding="utf-8"))
     assert meta["model_name"] == "study-assistant-learning-model"
