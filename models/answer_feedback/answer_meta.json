@@ -1,0 +1,40 @@
+{
+  "model_name": "study-assistant-answer-scoring-model",
+  "algorithm": "baseline_tfidf_ridge",
+  "model_version": "1.0.0",
+  "mlflow_run_id": "c5f3be0b2192466ab1efab5c5d7bc09d",
+  "git_commit": "20996dbb939f5d3fee5df3ea3291c9864614143a",
+  "features": [
+    "tfidf_cos",
+    "n_words",
+    "log_words",
+    "question_mean_mark"
+  ],
+  "metrics": {
+    "cv_5fold": {
+      "mean_mae": 0.5278799999999999,
+      "mean_rmse": 0.66178,
+      "mean_exact_accuracy": 0.20936,
+      "mean_within_0.5_accuracy": 0.8163599999999999,
+      "mean_within_1.0_accuracy": 0.92918,
+      "std_mae": 0.04969242396985682,
+      "std_rmse": 0.07499571321082293,
+      "std_exact_accuracy": 0.024524334853365547,
+      "std_within_0.5_accuracy": 0.05224962200820213,
+      "std_within_1.0_accuracy": 0.036139341443916756
+    }
+  },
+  "trained_on": {
+    "dataset": "Mendeley Student Examination Papers (Anonymized)",
+    "n_students": 50,
+    "n_records": 568,
+    "short_answer_questions": "Q21-Q35"
+  },
+  "rubric_version": "2790d7fbb8409bb71df0abba491896fd917b9b84ae7a46deabbfaff9e779521b",
+  "limitations": [
+    "Trained on question-level mean marks and interim OCR segmented student answers.",
+    "Handwritten OCR text coverage is currently partial in interim pipeline.",
+    "If OCR text is missing, predictions gracefully fall back to question_mean_mark without assigning artificial zero marks.",
+    "Evaluated with 5-fold GroupKFold by student_id to prevent intra-student data leakage."
+  ]
+}

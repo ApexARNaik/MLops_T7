@@ -73,7 +73,8 @@ def test_verified_performance_and_feature_b_readiness():
 
     b_status = check_feature_b_monitoring_readiness()
     assert b_status["rubric_present"] is True
-    assert b_status["status"] in {"READY", "DEFERRED_MISSING_OCR_DATA"}
+    assert b_status["ocr_dataset_present"] is True
+    assert b_status["status"] == "READY"
 
 
 def test_monitoring_api_endpoints_and_prometheus(monkeypatch):
@@ -260,3 +261,21 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
     )
     assert rb["audit_entry"]["action"] == "ROLLBACK"
     assert client.get("/api/v1/monitoring/governance").status_code == 200
+
+
+def test_feature_b_replay_and_governance_reports():
+    from fastapi.testclient import TestClient
+
+    from src.api.main import app
+
+    client = TestClient(app)
+    r_fb = client.get("/api/v1/monitoring/feature-b").json()
+    assert r_fb["feature_b_monitoring"]["status"] == "READY"
+    scenarios = r_fb["feature_b_replay"]["scenarios"]
+    assert scenarios["stable_control_batch"]["alert"]["severity"] == "OK"
+    assert scenarios["controlled_empty_answer_surge"]["alert"]["severity"] == "CRITICAL"
+
+    r_sum = client.get("/api/v1/monitoring/summary").json()
+    fb_comp = r_sum["governance"]["feature_b_comparison"]
+    assert fb_comp["decision"] == "REJECTED"
+    assert fb_comp["production_model_preserved"] is True

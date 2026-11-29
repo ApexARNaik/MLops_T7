@@ -94,3 +94,19 @@ stages:
     metrics:
       - models/hobby_learning/challenger_metadata.json:
           cache: false
+
+  answer_feedback_monitoring:
+    cmd: python -m src.monitoring.feature_b_replay
+    deps:
+      - src/monitoring/feature_b_replay.py
+      - src/monitoring/drift.py
+      - src/monitoring/schemas.py
+      - data/answer_feedback/processed/features.csv
+      - models/answer_feedback/answer_model.joblib
+    params:
+      - seed
+    outs:
+      - reports/monitoring/feature_b_replay_report.json:
+          cache: false
+      - reports/monitoring/feature_b_replay_report.html:
+          cache: false

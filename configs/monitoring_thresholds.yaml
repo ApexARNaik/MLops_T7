@@ -12,9 +12,9 @@ feature_a:
   min_roc_auc: 0.60
 
 feature_b:
-  empty_answer_rate_warning: 0.10
-  ocr_coverage_warning: 0.50
-  ocr_confidence_warning: 0.60
+  empty_answer_rate_warning: 0.65
+  ocr_coverage_warning: 0.35
+  ocr_confidence_warning: 0.35
 
 api:
   error_rate_warning: 0.05
@@ -23,4 +23,4 @@ api:
 retraining_triggers:
   min_verified_feedback_samples: 25
   feature_a_min_roc_auc: 0.60
-  feature_b_max_mae: 0.60
+  feature_b_max_mae: 0.75

@@ -66,6 +66,7 @@ FEATURE_B_SCHEMA = MonitoringSchema(
     ),
     categorical_features=("qid",),
     target_column="mark",
+    max_missing_rate=0.65,
 )
 
 

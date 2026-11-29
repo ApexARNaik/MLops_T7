@@ -117,9 +117,7 @@ workstreams.
   Papers, Answer Keys, and Manual Evaluations for Automated Grading Research*,
   Mendeley Data v1 (2026), DOI
   [10.17632/sf3kvjwknt.1](https://data.mendeley.com/datasets/sf3kvjwknt/1).
-  Re-running `src/answer_feedback/dvc.yaml` and Feature B MLflow registration is
-  currently deferred because `data/answer_feedback/interim/answers_ocr.csv` and
-  raw student PDFs are not present in the workspace.
+  Reproduced via `dvc repro src/answer_feedback/dvc.yaml` (`568` rows across `50` students and `15` questions; `266` OCR-extracted answers across `48` students in `data/answer_feedback/interim/answers_ocr.csv`). `baseline_tfidf_ridge` (`MAE: 0.5279 ± 0.0497`) outperformed `candidate_gradient_boosting` (`MAE: 0.5472 ± 0.0510`) and is registered in `sqlite:///mlflow_B.db` as `study-assistant-answer-scoring-model` (`v2`, `@champion`).
 
 ## Phase 3 Monitoring, Feedback, Retraining & Governance
 

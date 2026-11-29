@@ -1,0 +1,47 @@
+{
+  "feature": "B",
+  "evaluation_protocol": "5-fold GroupKFold (grouped by student_id, n=568, 50 students)",
+  "champion": {
+    "model_name": "baseline_tfidf_ridge",
+    "model_version": "1.0.0",
+    "mlflow_run_id": "c5f3be0b2192466ab1efab5c5d7bc09d",
+    "mae_mean": 0.5279,
+    "rmse_mean": 0.6618,
+    "within_0_5_acc": "81.6%"
+  },
+  "challenger": {
+    "model_name": "candidate_gradient_boosting",
+    "model_version": "2.0.0-gbr-candidate",
+    "mlflow_run_id": "4b0408d6538a4a59aaa8b8f41b0310fd",
+    "mae_mean": 0.5472,
+    "rmse_mean": 0.6769,
+    "within_0_5_acc": "80.9%"
+  },
+  "mae_delta": 0.0193,
+  "decision": "REJECTED",
+  "reason": "Rejected: candidate_gradient_boosting MAE (0.5472) > baseline_tfidf_ridge (0.5279, delta=+0.0193).",
+  "retraining_triggers": {
+    "ocr_drop_rule": {
+      "feature": "B",
+      "decision": "DO_NOT_RETRAIN",
+      "should_retrain": false,
+      "reason": "OCR coverage/confidence drop; investigate extraction before retraining scoring model."
+    },
+    "verified_mae_degradation_rule": {
+      "feature": "B",
+      "decision": "TRIGGER_CHALLENGER_RETRAINING",
+      "should_retrain": true,
+      "reason": "Verified MAE 0.6500 > 0.6000."
+    }
+  },
+  "isolated_rollback_drill": {
+    "timestamp": "2026-11-29T13:01:22.262781+00:00",
+    "action": "ROLLBACK",
+    "feature": "A",
+    "from_version": "2.0.0-gbr-candidate",
+    "to_version": "1.0.0-tfidf-ridge",
+    "reason": "Isolated Feature B rollback drill after candidate MAE regression",
+    "approver": "phase3-feature-b-governance"
+  },
+  "production_model_preserved": true
+}

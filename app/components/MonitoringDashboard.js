@@ -83,11 +83,13 @@ export class MonitoringDashboardComponent {
     if (!content) return;
     const live = summary.live_api_metrics || {};
     const replay = summary.feature_a_replay || null;
+    const fbReplay = summary.feature_b_replay || null;
     const fb = summary.feature_b_monitoring || {};
     const feedbackSum = summary.feedback_summary || {};
     const triggers = summary.retraining_triggers || {};
     const gov = summary.governance || {};
     const comp = gov.comparison || null;
+    const fbComp = gov.feature_b_comparison || null;
     const threshA = summary.thresholds?.feature_a || {};
 
     const replayRows = replay
@@ -122,6 +124,10 @@ export class MonitoringDashboardComponent {
       `
       : '<p>No challenger comparison report generated yet.</p>';
 
+    const fbGovHtml = fbComp
+      ? `<p style="margin-top:0.4rem;"><strong>Feature B Gate:</strong> <code>${this.escapeHtml(fbComp.champion?.model_name)}</code> (MAE ${this.escapeHtml(fbComp.champion?.mae_mean)}) vs <code>${this.escapeHtml(fbComp.challenger?.model_name)}</code> (MAE ${this.escapeHtml(fbComp.challenger?.mae_mean)}) → <span class="badge badge-warning">${this.escapeHtml(fbComp.decision)}</span></p>`
+      : '';
+
     content.innerHTML = `
       <div class="grid-2" style="margin-bottom: 1.25rem;">
         <div class="result-box" style="margin-top:0;">
@@ -137,11 +143,13 @@ export class MonitoringDashboardComponent {
           <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
             FEATURE B MONITORING STATUS
           </div>
-          <p><strong>Status:</strong> <span class="badge badge-warning">${this.escapeHtml(fb.status || 'UNKNOWN')}</span></p>
+          <p><strong>Status:</strong> <span class="badge ${fb.status === 'READY' ? 'badge-success' : 'badge-warning'}">${this.escapeHtml(fb.status || 'UNKNOWN')}</span></p>
           <p><strong>Rubric Present:</strong> ${fb.rubric_present ? 'Yes' : 'No'}</p>
-          <p><strong>OCR Dataset Present:</strong> ${fb.ocr_dataset_present ? 'Yes' : 'No (Deferred)'}</p>
+          <p><strong>OCR Dataset Present:</strong> ${fb.ocr_dataset_present ? 'Yes (266 rows, 48 students)' : 'No (Deferred)'}</p>
           <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">
-            Feature B drift/replay experiments remain deferred until <code>answers_ocr.csv</code> is supplied.
+            ${fb.status === 'READY'
+              ? `Student-grouped replay (${fbReplay?.reference_students ?? 30} ref / ${fbReplay?.replay_students ?? 20} replay students) &amp; OCR monitoring active.`
+              : 'Feature B drift/replay experiments remain deferred until <code>answers_ocr.csv</code> is supplied.'}
           </p>
         </div>
       </div>
@@ -163,6 +171,7 @@ export class MonitoringDashboardComponent {
             CHAMPION VS CHALLENGER &amp; GOVERNANCE
           </div>
           ${govHtml}
+          ${fbGovHtml}
           <p style="font-size:0.8rem;color:var(--text-muted);">
             Audit Trail Events: ${gov.audit_trail_count ?? 0} • Production Serving Model Preserved
           </p>

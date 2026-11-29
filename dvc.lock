@@ -152,12 +152,12 @@ stages:
       size: 8793
     - path: src/monitoring/replay.py
       hash: md5
-      md5: 464f9b87d173bbc234a1558c8bb81453
-      size: 5275
+      md5: 44f49ec1e12e41a749778cfdcd950855
+      size: 5253
     - path: src/monitoring/schemas.py
       hash: md5
-      md5: 810a2d5171f97fdf1b94e8ea9932da2d
-      size: 4233
+      md5: 0d985bda21a3553b291ccd706f521fcd
+      size: 4260
     params:
       params.yaml:
         seed: 42
@@ -203,3 +203,38 @@ stages:
       hash: md5
       md5: 5809a25df3bcf219a3756be24857cba2
       size: 448809
+  answer_feedback_monitoring:
+    cmd: python -m src.monitoring.feature_b_replay
+    deps:
+    - path: data/answer_feedback/processed/features.csv
+      hash: md5
+      md5: 42b4ec7fa087606285544458a760abb8
+      size: 31279
+    - path: models/answer_feedback/answer_model.joblib
+      hash: md5
+      md5: d11860025fbd67cb08d9f8106ae18f73
+      size: 158
+    - path: src/monitoring/drift.py
+      hash: md5
+      md5: f1619df449a9426ea2eac44a65be113b
+      size: 8793
+    - path: src/monitoring/feature_b_replay.py
+      hash: md5
+      md5: 47bafe50b8e964106fe4d18f217d078e
+      size: 9015
+    - path: src/monitoring/schemas.py
+      hash: md5
+      md5: 0d985bda21a3553b291ccd706f521fcd
+      size: 4260
+    params:
+      params.yaml:
+        seed: 42
+    outs:
+    - path: reports/monitoring/feature_b_replay_report.html
+      hash: md5
+      md5: 9b172046ef0bdef926ae1627ae4f9daf
+      size: 1581
+    - path: reports/monitoring/feature_b_replay_report.json
+      hash: md5
+      md5: 011fc72a06cce4bdd081632806c30204
+      size: 16807

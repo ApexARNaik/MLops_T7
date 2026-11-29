@@ -3,7 +3,7 @@
 ## 1. Executive Summary
 Phase 3 extends the **AI-Powered Student Study Assistant** (`ApexARNaik/MLops_T7`) into a monitored, auditable, and reproducible MLOps lifecycle across two independent ML tracks:
 - **Feature A (Hobby-Based Learning Recommendation):** Production MOOCCubeX model (`models/learning_model.joblib`, `v1.0.0`, `ROC-AUC=0.875`) preserved intact; ASSISTments chronological dataset (`data/hobby_learning/processed/events.csv`, 346,860 rows) used for simulated historical replay, threshold calibration, challenger retraining, and governance gate demonstrations.
-- **Feature B (Short-Answer Evaluation & Feedback):** Production Ridge model (`models/answer_model.joblib`, `v1.0.0`) preserved with teacher-authoritative approval and human-review flagging (`<3` words or `ocr_conf < 0.60`). Feature B drift/replay experiments remain explicitly deferred (`DEFERRED_MISSING_OCR_DATA`) because `data/answer_feedback/interim/answers_ocr.csv` is not present.
+- **Feature B (Short-Answer Evaluation & Feedback):** Production Ridge model (`models/answer_model.joblib`, `v1.0.0`) preserved. Recovered `answers_ocr.csv` (`266` rows, `48` students), `Student_Pdf/` (`50` PDFs), `features.csv` (`568` rows, `50` students), and `mlflow_B.db` (`23` total / `22` active historical runs + new `v2` `@champion` run `c5f3be0b2192466ab1efab5c5d7bc09d`). Feature B DVC pipeline (`src/answer_feedback/dvc.yaml`), student-grouped replay (`src/monitoring/feature_b_replay.py`), and governance (`src/monitoring/feature_b_governance.py`) are now fully operational (`status: READY`).
 
 ---
 
@@ -43,5 +43,4 @@ Phase 3 extends the **AI-Powered Student Study Assistant** (`ApexARNaik/MLops_T7
 ---
 
 ## 5. Remaining External Blockers
-1. **DAGsHub Credentials (`DAGSHUB_USER_TOKEN`):** Not present in the local environment (`dvc status -r origin data/hobby_learning.dvc` shows 7 items pending push to DAGsHub `origin`, and remote MLflow sync requires `DAGSHUB_USER_TOKEN`). Local `sqlite:///mlflow_A.db` and `dvc.lock` are complete and verified.
-2. **Feature B OCR Dataset:** `data/answer_feedback/interim/answers_ocr.csv` is absent; Feature B drift/replay and challenger retraining remain deferred.
+1. **DAGsHub Credentials (`DAGSHUB_USER_TOKEN`):** Not present in the local environment (`dvc status -r origin data/hobby_learning.dvc` shows 7 items pending push to DAGsHub `origin`, and remote MLflow sync requires `DAGSHUB_USER_TOKEN`). Local `sqlite:///mlflow_A.db`, `sqlite:///mlflow_B.db`, and `dvc.lock` are complete and verified.

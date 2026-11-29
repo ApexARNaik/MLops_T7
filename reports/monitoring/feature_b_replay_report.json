@@ -1,0 +1,609 @@
+{
+  "mode": "simulated_student_grouped_replay",
+  "feature": "answer_feedback_mendeley",
+  "seed": 42,
+  "reference_students": 30,
+  "replay_students": 20,
+  "reference_rows": 337,
+  "scenarios": {
+    "stable_control_batch": {
+      "quality": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_rows": 150,
+        "missing_columns": [],
+        "missing_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.0,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.566667,
+          "qid": 0.0
+        },
+        "outlier_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.053333,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": true
+      },
+      "ocr": {
+        "n_rows": 150,
+        "ocr_coverage": 0.4333,
+        "empty_answer_rate": 0.5667,
+        "mean_ocr_conf": 0.4819,
+        "low_conf_rate": 0.0769,
+        "ocr_healthy": true,
+        "empty_warning_triggered": false,
+        "coverage_warning_triggered": false,
+        "confidence_warning_triggered": false
+      },
+      "drift": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_features_checked": 9,
+        "n_drifted_features": 0,
+        "drift_share": 0.0,
+        "drifted_features": [],
+        "numeric": {
+          "tfidf_cos": {
+            "ks_stat": 0.032305,
+            "ks_p_value": 0.999729,
+            "psi": 0.023541,
+            "drifted": false
+          },
+          "coverage": {
+            "ks_stat": 0.017725,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "max_point_hit": {
+            "ks_stat": 0.017725,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "n_words": {
+            "ks_stat": 0.033076,
+            "ks_p_value": 0.999585,
+            "psi": 0.005438,
+            "drifted": false
+          },
+          "log_words": {
+            "ks_stat": 0.033076,
+            "ks_p_value": 0.999585,
+            "psi": 0.005438,
+            "drifted": false
+          },
+          "question_mean_mark": {
+            "ks_stat": 0.049041,
+            "ks_p_value": 0.950776,
+            "psi": 0.023451,
+            "drifted": false
+          },
+          "max_mark": {
+            "ks_stat": 0.0,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "ocr_conf": {
+            "ks_stat": 0.061538,
+            "ks_p_value": 0.989991,
+            "psi": 0.076257,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "qid": {
+            "chi2_stat": 6.4594,
+            "chi2_p_value": 0.95355,
+            "unseen_rate": 0.0,
+            "drifted": false
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "mae": 0.706667,
+        "within_0_5_accuracy": 0.34
+      },
+      "alert": {
+        "severity": "OK",
+        "triggered": false,
+        "reasons": []
+      }
+    },
+    "student_grouped_replay": {
+      "quality": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_rows": 231,
+        "missing_columns": [],
+        "missing_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.0,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.593074,
+          "qid": 0.0
+        },
+        "outlier_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.038961,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": true
+      },
+      "ocr": {
+        "n_rows": 231,
+        "ocr_coverage": 0.4069,
+        "empty_answer_rate": 0.5931,
+        "mean_ocr_conf": 0.4749,
+        "low_conf_rate": 0.1383,
+        "ocr_healthy": true,
+        "empty_warning_triggered": false,
+        "coverage_warning_triggered": false,
+        "confidence_warning_triggered": false
+      },
+      "drift": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_features_checked": 9,
+        "n_drifted_features": 0,
+        "drift_share": 0.0,
+        "drifted_features": [],
+        "numeric": {
+          "tfidf_cos": {
+            "ks_stat": 0.069328,
+            "ks_p_value": 0.497084,
+            "psi": 0.086681,
+            "drifted": false
+          },
+          "coverage": {
+            "ks_stat": 0.007682,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "max_point_hit": {
+            "ks_stat": 0.007682,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "n_words": {
+            "ks_stat": 0.0497,
+            "ks_p_value": 0.864996,
+            "psi": 0.022333,
+            "drifted": false
+          },
+          "log_words": {
+            "ks_stat": 0.0497,
+            "ks_p_value": 0.864996,
+            "psi": 0.022333,
+            "drifted": false
+          },
+          "question_mean_mark": {
+            "ks_stat": 0.049597,
+            "ks_p_value": 0.866665,
+            "psi": 0.015689,
+            "drifted": false
+          },
+          "max_mark": {
+            "ks_stat": 0.0,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "ocr_conf": {
+            "ks_stat": 0.075745,
+            "ks_p_value": 0.861496,
+            "psi": 0.114216,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "qid": {
+            "chi2_stat": 4.798,
+            "chi2_p_value": 0.98843,
+            "unseen_rate": 0.0,
+            "drifted": false
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "mae": 0.712121,
+        "within_0_5_accuracy": 0.29
+      },
+      "alert": {
+        "severity": "OK",
+        "triggered": false,
+        "reasons": []
+      }
+    },
+    "controlled_ocr_degradation": {
+      "quality": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_rows": 231,
+        "missing_columns": [],
+        "missing_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.0,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.0,
+          "qid": 0.0
+        },
+        "outlier_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.038961,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": true
+      },
+      "ocr": {
+        "n_rows": 231,
+        "ocr_coverage": 0.4069,
+        "empty_answer_rate": 0.5931,
+        "mean_ocr_conf": 0.1606,
+        "low_conf_rate": 0.974,
+        "ocr_healthy": true,
+        "empty_warning_triggered": false,
+        "coverage_warning_triggered": false,
+        "confidence_warning_triggered": true
+      },
+      "drift": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_features_checked": 9,
+        "n_drifted_features": 1,
+        "drift_share": 0.1111,
+        "drifted_features": [
+          "ocr_conf"
+        ],
+        "numeric": {
+          "tfidf_cos": {
+            "ks_stat": 0.069328,
+            "ks_p_value": 0.497084,
+            "psi": 0.086681,
+            "drifted": false
+          },
+          "coverage": {
+            "ks_stat": 0.007682,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "max_point_hit": {
+            "ks_stat": 0.007682,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "n_words": {
+            "ks_stat": 0.0497,
+            "ks_p_value": 0.864996,
+            "psi": 0.022333,
+            "drifted": false
+          },
+          "log_words": {
+            "ks_stat": 0.0497,
+            "ks_p_value": 0.864996,
+            "psi": 0.022333,
+            "drifted": false
+          },
+          "question_mean_mark": {
+            "ks_stat": 0.049597,
+            "ks_p_value": 0.866665,
+            "psi": 0.015689,
+            "drifted": false
+          },
+          "max_mark": {
+            "ks_stat": 0.0,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "ocr_conf": {
+            "ks_stat": 0.915065,
+            "ks_p_value": 0.0,
+            "psi": 9.689792,
+            "drifted": true
+          }
+        },
+        "categorical": {
+          "qid": {
+            "chi2_stat": 4.798,
+            "chi2_p_value": 0.98843,
+            "unseen_rate": 0.0,
+            "drifted": false
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "mae": 0.712121,
+        "within_0_5_accuracy": 0.29
+      },
+      "alert": {
+        "severity": "WARNING",
+        "triggered": true,
+        "reasons": [
+          "Mean OCR confidence 0.1606 below threshold",
+          "Feature B drift detected in ['ocr_conf']"
+        ]
+      }
+    },
+    "controlled_empty_answer_surge": {
+      "quality": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_rows": 231,
+        "missing_columns": [],
+        "missing_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.0,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.593074,
+          "qid": 0.0
+        },
+        "outlier_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.0,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": true
+      },
+      "ocr": {
+        "n_rows": 231,
+        "ocr_coverage": 0.2078,
+        "empty_answer_rate": 0.7922,
+        "mean_ocr_conf": 0.4749,
+        "low_conf_rate": 0.1383,
+        "ocr_healthy": false,
+        "empty_warning_triggered": true,
+        "coverage_warning_triggered": true,
+        "confidence_warning_triggered": false
+      },
+      "drift": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_features_checked": 9,
+        "n_drifted_features": 3,
+        "drift_share": 0.3333,
+        "drifted_features": [
+          "tfidf_cos",
+          "n_words",
+          "log_words"
+        ],
+        "numeric": {
+          "tfidf_cos": {
+            "ks_stat": 0.168716,
+            "ks_p_value": 0.00069,
+            "psi": 0.260031,
+            "drifted": true
+          },
+          "coverage": {
+            "ks_stat": 0.009634,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "max_point_hit": {
+            "ks_stat": 0.009634,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "n_words": {
+            "ks_stat": 0.240035,
+            "ks_p_value": 0.0,
+            "psi": 0.250238,
+            "drifted": true
+          },
+          "log_words": {
+            "ks_stat": 0.240035,
+            "ks_p_value": 0.0,
+            "psi": 0.250238,
+            "drifted": true
+          },
+          "question_mean_mark": {
+            "ks_stat": 0.049597,
+            "ks_p_value": 0.866665,
+            "psi": 0.015689,
+            "drifted": false
+          },
+          "max_mark": {
+            "ks_stat": 0.0,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "ocr_conf": {
+            "ks_stat": 0.075745,
+            "ks_p_value": 0.861496,
+            "psi": 0.114216,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "qid": {
+            "chi2_stat": 4.798,
+            "chi2_p_value": 0.98843,
+            "unseen_rate": 0.0,
+            "drifted": false
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "mae": 0.712121,
+        "within_0_5_accuracy": 0.29
+      },
+      "alert": {
+        "severity": "CRITICAL",
+        "triggered": true,
+        "reasons": [
+          "OCR coverage 0.2078 below warning threshold",
+          "Empty answer rate 0.7922 above warning threshold",
+          "Feature B drift share 0.3333 >= 0.30"
+        ]
+      }
+    },
+    "controlled_tfidf_text_shift": {
+      "quality": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_rows": 231,
+        "missing_columns": [],
+        "missing_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.0,
+          "log_words": 0.0,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.593074,
+          "qid": 0.0
+        },
+        "outlier_rates": {
+          "tfidf_cos": 0.0,
+          "coverage": 0.0,
+          "max_point_hit": 0.0,
+          "n_words": 0.038961,
+          "log_words": 0.025974,
+          "question_mean_mark": 0.0,
+          "max_mark": 0.0,
+          "ocr_conf": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": true
+      },
+      "ocr": {
+        "n_rows": 231,
+        "ocr_coverage": 0.4069,
+        "empty_answer_rate": 0.0,
+        "mean_ocr_conf": 0.4749,
+        "low_conf_rate": 0.1383,
+        "ocr_healthy": true,
+        "empty_warning_triggered": false,
+        "coverage_warning_triggered": false,
+        "confidence_warning_triggered": false
+      },
+      "drift": {
+        "schema_name": "feature_b_answer_feedback",
+        "n_features_checked": 9,
+        "n_drifted_features": 3,
+        "drift_share": 0.3333,
+        "drifted_features": [
+          "tfidf_cos",
+          "n_words",
+          "log_words"
+        ],
+        "numeric": {
+          "tfidf_cos": {
+            "ks_stat": 0.946588,
+            "ks_p_value": 0.0,
+            "psi": 13.776038,
+            "drifted": true
+          },
+          "coverage": {
+            "ks_stat": 0.007682,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "max_point_hit": {
+            "ks_stat": 0.007682,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "n_words": {
+            "ks_stat": 0.931751,
+            "ks_p_value": 0.0,
+            "psi": 13.481452,
+            "drifted": true
+          },
+          "log_words": {
+            "ks_stat": 0.931751,
+            "ks_p_value": 0.0,
+            "psi": 13.481452,
+            "drifted": true
+          },
+          "question_mean_mark": {
+            "ks_stat": 0.049597,
+            "ks_p_value": 0.866665,
+            "psi": 0.015689,
+            "drifted": false
+          },
+          "max_mark": {
+            "ks_stat": 0.0,
+            "ks_p_value": 1.0,
+            "psi": 0.0,
+            "drifted": false
+          },
+          "ocr_conf": {
+            "ks_stat": 0.075745,
+            "ks_p_value": 0.861496,
+            "psi": 0.114216,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "qid": {
+            "chi2_stat": 4.798,
+            "chi2_p_value": 0.98843,
+            "unseen_rate": 0.0,
+            "drifted": false
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "mae": 0.712121,
+        "within_0_5_accuracy": 0.29
+      },
+      "alert": {
+        "severity": "CRITICAL",
+        "triggered": true,
+        "reasons": [
+          "Feature B drift share 0.3333 >= 0.30"
+        ]
+      }
+    }
+  }
+}

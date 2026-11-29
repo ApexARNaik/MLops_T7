@@ -16,7 +16,7 @@
 - **Production Serving Model:** `answer_model.joblib` (`v1.0.0`, `models/answer_meta.json`)
   - **Architecture & Features:** TF-IDF similarity, coverage, word-count features, and question mean mark with Ridge regression (`tfidf_cos`, `coverage`, `max_point_hit`, `n_words`, `log_words`, `question_mean_mark`, `max_mark`, `ocr_conf`).
   - **Human-in-the-Loop:** Estimates marks only; teacher approval/override (`/api/v1/answer-feedback/approve`) is authoritative. Blank, <3-word, or `ocr_conf < 0.60` answers are flagged `human_review_required: true`.
-  - **Deferred Status:** Re-running `src/answer_feedback/dvc.yaml` and Feature B drift/replay remains deferred until `data/answer_feedback/interim/answers_ocr.csv` is supplied.
+  - **Reproduced Pipeline & Monitoring:** Reproduced via `dvc repro src/answer_feedback/dvc.yaml` (`568` rows across `50` students, `15` questions; `266` OCR-extracted answers across `48` students). `baseline_tfidf_ridge` (`MAE=0.5279`, `RMSE=0.6618`, `Within-0.5=81.6%`) outperformed `candidate_gradient_boosting` (`MAE=0.5472`) and is registered in `sqlite:///mlflow_B.db` (`v2`, `@champion`). Student-grouped Phase 3 monitoring (`src/monitoring/feature_b_replay.py`) is `READY`.
 
 ---
 

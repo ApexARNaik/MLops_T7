@@ -481,14 +481,22 @@ def _require_monitoring_access(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Invalid or missing monitoring key.")
 
 
-def _load_replay_report() -> dict[str, Any] | None:
-    report_path = REPO_ROOT / "reports" / "monitoring" / "feature_a_replay_report.json"
+def _load_json_report(rel_path: str) -> dict[str, Any] | None:
+    report_path = REPO_ROOT / rel_path
     if not report_path.is_file():
         return None
     try:
         return json.loads(report_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
+
+
+def _load_replay_report() -> dict[str, Any] | None:
+    return _load_json_report("reports/monitoring/feature_a_replay_report.json")
+
+
+def _load_feature_b_replay_report() -> dict[str, Any] | None:
+    return _load_json_report("reports/monitoring/feature_b_replay_report.json")
 
 
 @app.get("/metrics", tags=["monitoring"], response_class=PlainTextResponse)
@@ -508,6 +516,7 @@ def monitoring_summary(request: Request) -> dict[str, Any]:
     fb_ready = check_feature_b_monitoring_readiness()
     comp_path = REPO_ROOT / "reports" / "phase3" / "model_comparison.json"
     comparison = json.loads(comp_path.read_text(encoding="utf-8")) if comp_path.is_file() else None
+    fb_comparison = _load_json_report("reports/phase3/feature_b_comparison.json")
     return {
         "request_id": _request_id(request),
         "live_api_metrics": METRICS.snapshot(),
@@ -516,6 +525,7 @@ def monitoring_summary(request: Request) -> dict[str, Any]:
         "thresholds": load_monitoring_thresholds(),
         "feature_a_replay": replay_report,
         "feature_b_monitoring": fb_ready,
+        "feature_b_replay": _load_feature_b_replay_report(),
         "feedback_summary": fb_summary,
         "retraining_triggers": {
             "feature_a": evaluate_retraining_triggers(
@@ -531,6 +541,7 @@ def monitoring_summary(request: Request) -> dict[str, Any]:
         "governance": {
             "manifest": load_governance_manifest(),
             "comparison": comparison,
+            "feature_b_comparison": fb_comparison,
             "audit_trail_count": len(load_audit_trail()),
         },
     }
@@ -575,17 +586,24 @@ def monitoring_feature_a(request: Request) -> dict[str, Any]:
 @app.get("/api/v1/monitoring/feature-b", tags=["monitoring"])
 def monitoring_feature_b(request: Request) -> dict[str, Any]:
     _require_monitoring_access(request)
-    return {"request_id": _request_id(request), "feature_b_monitoring": check_feature_b_monitoring_readiness()}
+    return {
+        "request_id": _request_id(request),
+        "feature_b_monitoring": check_feature_b_monitoring_readiness(),
+        "feature_b_replay": _load_feature_b_replay_report(),
+    }
 
 
 @app.get("/api/v1/monitoring/performance", tags=["monitoring"])
 def monitoring_performance(request: Request) -> dict[str, Any]:
     _require_monitoring_access(request)
     report = _load_replay_report()
+    fb_report = _load_feature_b_replay_report()
     perf = {k: v.get("performance", {}) for k, v in (report or {}).get("scenarios", {}).items()}
+    fb_perf = {k: v.get("performance", {}) for k, v in (fb_report or {}).get("scenarios", {}).items()}
     return {
         "request_id": _request_id(request),
         "feature_a_simulated_performance": perf,
+        "feature_b_simulated_performance": fb_perf,
         "feature_b_status": check_feature_b_monitoring_readiness()["status"],
     }
 
