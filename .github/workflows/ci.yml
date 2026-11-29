@@ -104,6 +104,14 @@ jobs:
       - name: Validate and Build Static Frontend
         shell: bash
         run: |
+          for f in app/*.js app/components/*.js; do
+            if [ "$f" = "app/config.js" ]; then
+              node --check "$f"
+            else
+              node --input-type=module --check < "$f"
+            fi
+          done
+          node --check scripts/build_frontend.js
           node scripts/build_frontend.js
           test -f dist/index.html
           test -f dist/config.js

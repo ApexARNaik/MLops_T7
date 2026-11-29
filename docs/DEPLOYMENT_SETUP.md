@@ -1,8 +1,8 @@
 # Deployment Setup Guide: Render Backend, Vercel Frontend & DAGsHub
 
 **Project:** AI-Powered Student Study Assistant (`ApexARNaik/MLops_T7`)  
-**Backend:** FastAPI on Render Web Services (`render.yaml`)  
-**Frontend:** Zero-dependency static SPA on Vercel (`vercel.json` + `scripts/build_frontend.js`)  
+**Backend:** FastAPI on Render Web Services (`https://ai-study-assistant-api-p2ne.onrender.com`)  
+**Frontend:** Zero-dependency static SPA on Vercel (`https://ai-study-assistant-orpin-six.vercel.app`)  
 **MLOps Tracking:** DVC + MLflow via DAGsHub
 
 ---
@@ -16,9 +16,9 @@
    - **Start Command:** `uvicorn src.api.main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path:** `/health`
 4. Under **Environment → Environment Variables**, set:
-   - `ALLOWED_ORIGINS` = `https://<your-actual-vercel-domain>.vercel.app,http://localhost:3000` (never use `*` in production)
+   - `ALLOWED_ORIGINS` = `https://ai-study-assistant-orpin-six.vercel.app,https://ai-study-assistant.vercel.app,http://localhost:3000` (never use `*` in production)
    - `MONITORING_API_KEY` = `<strong-random-secret>` (required for `POST /api/v1/monitoring/governance/rollback` and to protect `GET /api/v1/monitoring/*`)
-5. Deploy and verify `https://<your-render-service>.onrender.com/health` and `/ready` return HTTP `200`.
+5. Deploy and verify `https://ai-study-assistant-api-p2ne.onrender.com/health` and `/ready` return HTTP `200`.
 
 ---
 
@@ -31,11 +31,11 @@
    - **Build Command:** `node scripts/build_frontend.js`
    - **Output Directory:** `dist`
 4. Under **Settings → Environment Variables**, add:
-   - `VITE_API_BASE_URL` = `https://<your-render-service>.onrender.com` (no trailing slash)
+   - `VITE_API_BASE_URL` = `https://ai-study-assistant-api-p2ne.onrender.com` (no trailing slash)
 5. Deploy and verify:
-   - `https://<your-vercel-domain>.vercel.app/` returns HTTP `200`
-   - `https://<your-vercel-domain>.vercel.app/config.js` contains `window.API_BASE_URL = 'https://<your-render-service>.onrender.com';`
-6. Update `ALLOWED_ORIGINS` in Render if your assigned Vercel domain differs from `https://ai-study-assistant.vercel.app`.
+   - `https://ai-study-assistant-orpin-six.vercel.app/` returns HTTP `200`
+   - `https://ai-study-assistant-orpin-six.vercel.app/config.js` contains `window.API_BASE_URL = 'https://ai-study-assistant-api-p2ne.onrender.com';`
+6. Ensure `ALLOWED_ORIGINS` in Render includes `https://ai-study-assistant-orpin-six.vercel.app`.
 
 ---
 

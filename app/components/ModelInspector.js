@@ -68,8 +68,8 @@ export class ModelInspectorComponent {
                 cv_5fold: {
                   mean_mae: 0.5365,
                   mean_rmse: 0.6613,
-                  mean_within_0.5_accuracy: 0.827,
-                  mean_within_1.0_accuracy: 0.931,
+                  'mean_within_0.5_accuracy': 0.827,
+                  'mean_within_1.0_accuracy': 0.931,
                 },
               },
               trained_on: { dataset: 'Mendeley Student Examination Papers', n_students: 50, n_records: 568 },
