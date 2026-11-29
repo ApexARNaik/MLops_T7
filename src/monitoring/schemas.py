@@ -48,6 +48,7 @@ FEATURE_A_CANDIDATE_SCHEMA = MonitoringSchema(
     ),
     categorical_features=("skill_name",),
     target_column="correct",
+    max_missing_rate=0.35,
 )
 
 FEATURE_B_SCHEMA = MonitoringSchema(

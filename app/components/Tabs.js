@@ -12,6 +12,7 @@ export class TabsComponent {
       { id: 'answer-feedback', label: '2. Answer Feedback & OCR (Track B)' },
       { id: 'teacher-review', label: '3. Teacher Approval & Override' },
       { id: 'model-inspector', label: '4. Model Inspector & Diagnostics' },
+      { id: 'monitoring', label: '5. Monitoring & Drift' },
     ];
   }
 

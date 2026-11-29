@@ -1,0 +1,23 @@
+{
+  "feature_a_serving_champion": {
+    "model_name": "study-assistant-learning-model",
+    "model_version": "1.0.0",
+    "artifact_path": "models/learning_model.joblib",
+    "schema": "MOOCCubeX",
+    "preserved": true
+  },
+  "feature_a_candidate_active": {
+    "model_name": "LogisticRegression",
+    "model_version": "1.0.0-assistments",
+    "artifact_path": "models/hobby_learning/logistic_regression.joblib"
+  },
+  "previous_approved_versions": [
+    {
+      "model_name": "LogisticRegression",
+      "model_version": "1.0.0-assistments",
+      "artifact_path": "models/hobby_learning/logistic_regression.joblib"
+    }
+  ],
+  "feature_b_status": "DEFERRED_MISSING_OCR_DATA",
+  "updated_at": "2026-11-29T07:43:36.453711+00:00"
+}

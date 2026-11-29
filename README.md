@@ -121,12 +121,16 @@ workstreams.
   currently deferred because `data/answer_feedback/interim/answers_ocr.csv` and
   raw student PDFs are not present in the workspace.
 
-## Phase 3 Monitoring & Historical Replay
+## Phase 3 Monitoring, Feedback, Retraining & Governance
 
 - `src/monitoring/schemas.py`: Separate schemas for MOOCCubeX serving, ASSISTments candidate, and Feature B answer feedback, plus data-quality/outlier checks.
-- `src/monitoring/drift.py`: KS + PSI numeric drift, Chi-square + unseen-category drift, verified-label performance, calibrated alerting, and JSON/HTML reporting.
+- `src/monitoring/drift.py` & `configs/monitoring_thresholds.yaml`: Calibrated KS + PSI numeric drift, Chi-square + unseen-category drift, verified-label performance, alerting, and JSON/HTML reporting (`reports/phase3/threshold_calibration.md`).
 - `src/monitoring/replay.py`: Reproducible historical replay and controlled drift scenarios on `data/hobby_learning/processed/events.csv` (explicitly simulated, distinct from live production traffic), integrated into `dvc.yaml` (`hobby_learning_monitoring`) and logged to `sqlite:///mlflow_A.db` (`hobby_learning_monitoring` experiment).
-- Run manually: `python -m src.monitoring.replay`
+- `src/monitoring/feedback_store.py`: Privacy-safe verified feedback capture (`POST /api/v1/hobby-learning/feedback`, `POST /api/v1/answer-feedback/approve` -> `reports/phase3/feedback_history.jsonl`) and explicit retraining trigger rules (`GET /api/v1/monitoring/retraining-triggers`).
+- `src/hobby_learning/retrain_challenger.py`: Reproducible Feature A challenger retraining (`dvc.yaml` stage `hobby_learning_challenger_retrain`, logged to `sqlite:///mlflow_A.db`), preserving `models/learning_model.joblib`.
+- `src/monitoring/governance.py` & `src/monitoring/lifecycle_demo.py`: Champion-vs-challenger comparison (`reports/phase3/model_comparison.md`), promotion gates (no auto-promotion), rollback (`POST /api/v1/monitoring/governance/rollback`), audit trail (`reports/phase3/governance_audit_trail.jsonl`), and end-to-end lifecycle demo (`reports/phase3/lifecycle_demo_report.md`).
+- `src/monitoring/metrics.py` & API monitoring endpoints: `/metrics` (Prometheus text), `/api/v1/monitoring/summary`, `/alerts`, `/feedback`, `/retraining-triggers`, `/governance` (protected by `MONITORING_API_KEY` via `X-Monitoring-Key` when configured), structured privacy-safe JSON request logging, and the frontend **5. Monitoring & Drift** dashboard tab.
+- Run manually: `python -m src.monitoring.calibration`, `python -m src.monitoring.replay`, `python -m src.monitoring.lifecycle_demo`
   CC BY 4.0. Do not use `/Corrected_Pdf/` as model input.
 
 OCR quality depends on handwriting and transcription quality. Low OCR

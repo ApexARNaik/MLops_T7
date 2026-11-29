@@ -74,3 +74,139 @@ def test_verified_performance_and_feature_b_readiness():
     b_status = check_feature_b_monitoring_readiness()
     assert b_status["rubric_present"] is True
     assert b_status["status"] in {"READY", "DEFERRED_MISSING_OCR_DATA"}
+
+
+def test_monitoring_api_endpoints_and_prometheus(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from src.api.main import app
+
+    client = TestClient(app)
+    r_sum = client.get("/api/v1/monitoring/summary")
+    assert r_sum.status_code == 200
+    body = r_sum.json()
+    assert "live_api_metrics" in body
+    assert "feature_b_monitoring" in body
+
+    r_alerts = client.get("/api/v1/monitoring/alerts")
+    assert r_alerts.status_code == 200
+    alerts = r_alerts.json()["alerts"]
+    if alerts:
+        assert "alert_id" in alerts[0]
+        assert "feature" in alerts[0]
+        assert "resolution_status" in alerts[0]
+
+    assert client.get("/api/v1/monitoring/feature-a").status_code == 200
+    assert client.get("/api/v1/monitoring/feature-b").status_code == 200
+    assert client.get("/api/v1/monitoring/performance").status_code == 200
+    assert client.get("/api/v1/monitoring/system").status_code == 200
+
+    r_prom = client.get("/metrics")
+    assert r_prom.status_code == 200
+    assert "http_requests_total" in r_prom.text
+    assert "model_readiness" in r_prom.text
+
+    monkeypatch.setenv("MONITORING_API_KEY", "secret-mon-key")
+    assert client.get("/api/v1/monitoring/summary").status_code == 403
+    assert (
+        client.get("/api/v1/monitoring/summary", headers={"X-Monitoring-Key": "secret-mon-key"}).status_code
+        == 200
+    )
+
+
+def test_calibrated_thresholds_and_privacy_safe_logging(caplog, monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from src.api.main import app
+    from src.monitoring.drift import load_monitoring_thresholds
+
+    cfg = load_monitoring_thresholds()
+    assert cfg["feature_a"]["psi_warning"] == 0.10
+    assert cfg["feature_a"]["psi_critical"] == 0.25
+
+    monkeypatch.setenv("FEEDBACK_HISTORY_PATH", str(tmp_path / "feedback.jsonl"))
+    client = TestClient(app)
+    secret_answer = "UNIQUE_RAW_STUDENT_ANSWER_TEXT_DO_NOT_LOG"
+    secret_learner = "UNIQUE_LEARNER_PII_999"
+
+    with caplog.at_level("INFO"):
+        client.post(
+            "/api/v1/answer-feedback/evaluate",
+            json={"assessment_id": "a1", "answers": {"Q21": secret_answer}},
+        )
+        client.post(
+            "/api/v1/hobby-learning/feedback",
+            json={
+                "prediction_request_id": "req-123",
+                "learner_id": secret_learner,
+                "target_problem_id": "P1",
+                "predicted_probability": 0.8,
+                "actual_correct": 1,
+            },
+        )
+    assert secret_answer not in caplog.text
+    assert secret_learner not in caplog.text
+
+
+def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from src.api.main import app
+    from src.monitoring.feedback_store import evaluate_retraining_triggers
+    from src.monitoring.governance import evaluate_promotion_gates, rollback_model_version
+
+    fb_file = tmp_path / "feedback_history.jsonl"
+    manifest_file = tmp_path / "manifest.json"
+    audit_file = tmp_path / "audit.jsonl"
+    monkeypatch.setenv("FEEDBACK_HISTORY_PATH", str(fb_file))
+    monkeypatch.setenv("GOVERNANCE_MANIFEST_PATH", str(manifest_file))
+    monkeypatch.setenv("GOVERNANCE_AUDIT_PATH", str(audit_file))
+
+    # Trigger rules
+    assert evaluate_retraining_triggers(feature="A", api_healthy=False)["decision"] == "DO_NOT_RETRAIN"
+    assert evaluate_retraining_triggers(feature="A", is_controlled_synthetic=True)["decision"] == "DEMO_ONLY_NO_PROMOTION"
+    assert evaluate_retraining_triggers(feature="A", drift_detected=True)["decision"] == "COLLECT_LABELS_AND_EVALUATE"
+    assert evaluate_retraining_triggers(feature="A", verified_feedback_count=30)["should_retrain"] is True
+    assert evaluate_retraining_triggers(feature="B", ocr_healthy=False)["decision"] == "DO_NOT_RETRAIN"
+
+    # Promotion gates: never auto-promote without reviewer_approved=True
+    champ = {"roc_auc": 0.66, "f1_score": 0.82}
+    chal_good = {"roc_auc": 0.72, "f1_score": 0.84}
+    chal_bad = {"roc_auc": 0.55, "f1_score": 0.60}
+    assert evaluate_promotion_gates(champ, chal_good, reviewer_approved=False)["decision"] == "HOLD_PENDING_REVIEW"
+    assert evaluate_promotion_gates(champ, chal_good, reviewer_approved=True)["decision"] == "PROMOTED"
+    assert evaluate_promotion_gates(champ, chal_bad, reviewer_approved=True)["decision"] == "REJECTED"
+
+    # Feedback & rollback endpoints
+    client = TestClient(app)
+    r_fb = client.post(
+        "/api/v1/hobby-learning/feedback",
+        json={
+            "prediction_request_id": "req-1",
+            "learner_id": "learner-42",
+            "target_problem_id": "prob-1",
+            "predicted_probability": 0.75,
+            "actual_correct": 1,
+        },
+    )
+    assert r_fb.status_code == 200
+    assert "learner_hash" in r_fb.json()
+    assert "learner-42" not in fb_file.read_text(encoding="utf-8")
+
+    r_hist = client.get("/api/v1/monitoring/feedback")
+    assert r_hist.status_code == 200
+    assert r_hist.json()["feature_a_count"] == 1
+
+    r_trig = client.get("/api/v1/monitoring/retraining-triggers")
+    assert r_trig.status_code == 200
+    assert "feature_a" in r_trig.json()
+
+    rb = rollback_model_version(
+        target_version="1.0.0-assistments",
+        reason="Test rollback",
+        approver="qa-reviewer",
+        manifest_path=manifest_file,
+        audit_path=audit_file,
+    )
+    assert rb["audit_entry"]["action"] == "ROLLBACK"
+    assert client.get("/api/v1/monitoring/governance").status_code == 200

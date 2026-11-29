@@ -77,3 +77,20 @@ stages:
           cache: false
       - reports/monitoring/feature_a_replay_report.html:
           cache: false
+
+  hobby_learning_challenger_retrain:
+    cmd: python -m src.hobby_learning.retrain_challenger
+    deps:
+      - src/hobby_learning/retrain_challenger.py
+      - src/hobby_learning/train.py
+      - src/common/params.py
+      - data/hobby_learning
+    params:
+      - seed
+      - hobby_learning.test_size
+    outs:
+      - models/hobby_learning/challenger_model.joblib:
+          cache: false
+    metrics:
+      - models/hobby_learning/challenger_metadata.json:
+          cache: false

@@ -1,0 +1,94 @@
+{
+  "thresholds": {
+    "feature_a": {
+      "psi_warning": 0.1,
+      "psi_critical": 0.25,
+      "ks_alpha": 0.01,
+      "unseen_category_rate_warning": 0.05,
+      "drift_share_warning": 0.15,
+      "drift_share_critical": 0.3,
+      "min_roc_auc": 0.6
+    },
+    "feature_b": {
+      "empty_answer_rate_warning": 0.1,
+      "ocr_coverage_warning": 0.5,
+      "ocr_confidence_warning": 0.6
+    },
+    "api": {
+      "error_rate_warning": 0.05,
+      "latency_p95_warning_ms": 1500.0
+    },
+    "retraining_triggers": {
+      "min_verified_feedback_samples": 25,
+      "feature_a_min_roc_auc": 0.6,
+      "feature_b_max_mae": 0.6
+    }
+  },
+  "reference_rows": 208116,
+  "false_positives_on_controls": 0,
+  "true_positives_on_controlled_drift": 3,
+  "total_controls": 3,
+  "total_controlled_drift": 3,
+  "results": [
+    {
+      "scenario": "stable_control_seed_42",
+      "kind": "control",
+      "n_rows": 20000,
+      "max_psi": 0.000719,
+      "drift_share": 0.0,
+      "healthy": true,
+      "severity": "OK",
+      "triggered": false
+    },
+    {
+      "scenario": "stable_control_seed_101",
+      "kind": "control",
+      "n_rows": 20000,
+      "max_psi": 0.000968,
+      "drift_share": 0.0,
+      "healthy": true,
+      "severity": "OK",
+      "triggered": false
+    },
+    {
+      "scenario": "stable_control_seed_202",
+      "kind": "control",
+      "n_rows": 20000,
+      "max_psi": 0.000634,
+      "drift_share": 0.0,
+      "healthy": true,
+      "severity": "OK",
+      "triggered": false
+    },
+    {
+      "scenario": "controlled_covariate_shift",
+      "kind": "controlled_drift",
+      "n_rows": 69372,
+      "max_psi": 12.437415,
+      "drift_share": 0.625,
+      "healthy": true,
+      "severity": "CRITICAL",
+      "triggered": true
+    },
+    {
+      "scenario": "controlled_missingness_45pct",
+      "kind": "controlled_drift",
+      "n_rows": 69372,
+      "max_psi": 0.582251,
+      "drift_share": 0.625,
+      "healthy": false,
+      "severity": "CRITICAL",
+      "triggered": true
+    },
+    {
+      "scenario": "controlled_unseen_category",
+      "kind": "controlled_drift",
+      "n_rows": 69372,
+      "max_psi": 0.582251,
+      "drift_share": 0.625,
+      "healthy": true,
+      "severity": "CRITICAL",
+      "triggered": true
+    }
+  ]
+}

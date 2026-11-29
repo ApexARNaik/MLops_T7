@@ -5,6 +5,104 @@
   "params_source": "params.yaml",
   "reference_rows": 208116,
   "scenarios": {
+    "stable_control_batch": {
+      "quality": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_rows": 20000,
+        "missing_columns": [],
+        "missing_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.01305,
+          "user_prev_attempts_mean": 0.01305,
+          "user_prev_hints_mean": 0.01305,
+          "user_skill_prev_count": 0.1724,
+          "user_skill_prev_accuracy": 0.28155,
+          "n_skill_components": 0.1724,
+          "skill_name": 0.19875
+        },
+        "outlier_rates": {
+          "user_prev_count": 0.0118,
+          "user_prev_accuracy": 0.0,
+          "user_prev_attempts_mean": 0.040934,
+          "user_prev_hints_mean": 0.013375,
+          "user_skill_prev_count": 0.045674,
+          "user_skill_prev_accuracy": 0.0,
+          "n_skill_components": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": true
+      },
+      "drift": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_features_checked": 8,
+        "n_drifted_features": 0,
+        "drift_share": 0.0,
+        "drifted_features": [],
+        "numeric": {
+          "user_prev_count": {
+            "ks_stat": 0.010479,
+            "ks_p_value": 0.036108,
+            "psi": 0.000329,
+            "drifted": false
+          },
+          "user_prev_accuracy": {
+            "ks_stat": 0.006114,
+            "ks_p_value": 0.509172,
+            "psi": 0.00024,
+            "drifted": false
+          },
+          "user_prev_attempts_mean": {
+            "ks_stat": 0.003955,
+            "ks_p_value": 0.939741,
+            "psi": 0.000578,
+            "drifted": false
+          },
+          "user_prev_hints_mean": {
+            "ks_stat": 0.005683,
+            "ks_p_value": 0.603912,
+            "psi": 0.000289,
+            "drifted": false
+          },
+          "user_skill_prev_count": {
+            "ks_stat": 0.005226,
+            "ks_p_value": 0.80177,
+            "psi": 0.000256,
+            "drifted": false
+          },
+          "user_skill_prev_accuracy": {
+            "ks_stat": 0.006668,
+            "ks_p_value": 0.602131,
+            "psi": 0.000719,
+            "drifted": false
+          },
+          "n_skill_components": {
+            "ks_stat": 0.003596,
+            "ks_p_value": 0.989384,
+            "psi": 0.000101,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "skill_name": {
+            "chi2_stat": 11.8469,
+            "chi2_p_value": 0.892065,
+            "unseen_rate": 0.0,
+            "drifted": false
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "accuracy": 0.68755,
+        "f1": 0.788949,
+        "roc_auc": 0.689588
+      },
+      "alert": {
+        "severity": "OK",
+        "triggered": false,
+        "reasons": []
+      }
+    },
     "historical_window_1": {
       "quality": {
         "schema_name": "feature_a_candidate_assistments",
@@ -30,7 +128,7 @@
           "n_skill_components": 0.0
         },
         "duplicate_rows": 0,
-        "healthy": false
+        "healthy": true
       },
       "drift": {
         "schema_name": "feature_a_candidate_assistments",
@@ -105,7 +203,6 @@
         "severity": "CRITICAL",
         "triggered": true,
         "reasons": [
-          "Data quality / ingestion health check failed",
           "Drift share 0.375 >= 0.3"
         ]
       }
@@ -135,7 +232,7 @@
           "n_skill_components": 0.0
         },
         "duplicate_rows": 0,
-        "healthy": false
+        "healthy": true
       },
       "drift": {
         "schema_name": "feature_a_candidate_assistments",
@@ -212,7 +309,6 @@
         "severity": "CRITICAL",
         "triggered": true,
         "reasons": [
-          "Data quality / ingestion health check failed",
           "Drift share 0.625 >= 0.3"
         ]
       }
@@ -242,7 +338,7 @@
           "n_skill_components": 0.0
         },
         "duplicate_rows": 0,
-        "healthy": false
+        "healthy": true
       },
       "drift": {
         "schema_name": "feature_a_candidate_assistments",
@@ -319,12 +415,11 @@
         "severity": "CRITICAL",
         "triggered": true,
         "reasons": [
-          "Data quality / ingestion health check failed",
           "Drift share 0.625 >= 0.3"
         ]
       }
     },
-    "controlled_missingness_30pct": {
+    "controlled_missingness_45pct": {
       "quality": {
         "schema_name": "feature_a_candidate_assistments",
         "n_rows": 69372,
@@ -335,7 +430,7 @@
           "user_prev_attempts_mean": 0.006328,
           "user_prev_hints_mean": 0.006328,
           "user_skill_prev_count": 0.175575,
-          "user_skill_prev_accuracy": 0.493456,
+          "user_skill_prev_accuracy": 0.601338,
           "n_skill_components": 0.175575,
           "skill_name": 0.203339
         },
@@ -395,9 +490,9 @@
             "drifted": false
           },
           "user_skill_prev_accuracy": {
-            "ks_stat": 0.123965,
+            "ks_stat": 0.124365,
             "ks_p_value": 0.0,
-            "psi": 0.073776,
+            "psi": 0.074201,
             "drifted": false
           },
           "n_skill_components": {
@@ -418,9 +513,9 @@
         "evidently_available": false
       },
       "performance": {
-        "accuracy": 0.708081,
-        "f1": 0.819396,
-        "roc_auc": 0.653965
+        "accuracy": 0.707115,
+        "f1": 0.819863,
+        "roc_auc": 0.650857
       },
       "alert": {
         "severity": "CRITICAL",
@@ -456,7 +551,7 @@
           "n_skill_components": 0.0
         },
         "duplicate_rows": 0,
-        "healthy": false
+        "healthy": true
       },
       "drift": {
         "schema_name": "feature_a_candidate_assistments",
@@ -533,7 +628,6 @@
         "severity": "CRITICAL",
         "triggered": true,
         "reasons": [
-          "Data quality / ingestion health check failed",
           "Drift share 0.625 >= 0.3"
         ]
       }

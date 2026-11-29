@@ -47,6 +47,7 @@ def run_feature_a_replay(
     df = pd.read_csv(events_file).sort_values("order_id").reset_index(drop=True)
     n = len(df)
     ref_df = df.iloc[: int(0.6 * n)].copy()
+    stable_control = ref_df.sample(n=min(20000, len(ref_df)), random_state=seed).copy()
     replay_clean = df.iloc[int(0.6 * n) : int(0.8 * n)].copy()
     replay_late = df.iloc[int(0.8 * n) :].copy()
 
@@ -56,7 +57,7 @@ def run_feature_a_replay(
     cov_shift["user_prev_hints_mean"] = cov_shift["user_prev_hints_mean"] + 2.5
 
     missing_inj = replay_late.copy()
-    mask = rng.random(len(missing_inj)) < 0.30
+    mask = rng.random(len(missing_inj)) < 0.45
     missing_inj.loc[mask, "user_skill_prev_accuracy"] = np.nan
 
     cat_shift = replay_late.copy()
@@ -67,10 +68,11 @@ def run_feature_a_replay(
 
     scenarios: dict[str, Any] = {}
     for name, batch in [
+        ("stable_control_batch", stable_control),
         ("historical_window_1", replay_clean),
         ("historical_window_2", replay_late),
         ("controlled_covariate_shift", cov_shift),
-        ("controlled_missingness_30pct", missing_inj),
+        ("controlled_missingness_45pct", missing_inj),
         ("controlled_unseen_category", cat_shift),
     ]:
         quality = validate_dataframe_quality(batch, FEATURE_A_CANDIDATE_SCHEMA)

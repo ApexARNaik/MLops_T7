@@ -12,7 +12,49 @@ import pandas as pd
 from scipy.stats import chisquare, ks_2samp
 from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, roc_auc_score
 
+import yaml
+
 from src.monitoring.schemas import MonitoringSchema, QualityResult
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+THRESHOLDS_PATH = REPO_ROOT / "configs" / "monitoring_thresholds.yaml"
+
+
+def load_monitoring_thresholds(config_path: Path | None = None) -> dict[str, Any]:
+    """Load calibrated monitoring thresholds from YAML with safe defaults."""
+    defaults: dict[str, Any] = {
+        "feature_a": {
+            "psi_warning": 0.10,
+            "psi_critical": 0.25,
+            "ks_alpha": 0.01,
+            "unseen_category_rate_warning": 0.05,
+            "drift_share_warning": 0.15,
+            "drift_share_critical": 0.30,
+            "min_roc_auc": 0.60,
+        },
+        "feature_b": {
+            "empty_answer_rate_warning": 0.10,
+            "ocr_coverage_warning": 0.50,
+            "ocr_confidence_warning": 0.60,
+        },
+        "api": {
+            "error_rate_warning": 0.05,
+            "latency_p95_warning_ms": 1500.0,
+        },
+        "retraining_triggers": {
+            "min_verified_feedback_samples": 25,
+            "feature_a_min_roc_auc": 0.60,
+            "feature_b_max_mae": 0.60,
+        },
+    }
+    path = config_path or THRESHOLDS_PATH
+    if not path.is_file():
+        return defaults
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    for section, vals in defaults.items():
+        if isinstance(loaded.get(section), dict):
+            vals.update(loaded[section])
+    return defaults
 
 
 def compute_psi(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> float:
@@ -38,11 +80,18 @@ def evaluate_drift_suite(
     ref_df: pd.DataFrame,
     cur_df: pd.DataFrame,
     schema: MonitoringSchema,
-    psi_warn: float = 0.10,
-    psi_crit: float = 0.25,
-    ks_alpha: float = 0.01,
+    psi_warn: float | None = None,
+    psi_crit: float | None = None,
+    ks_alpha: float | None = None,
+    unseen_warn: float | None = None,
 ) -> dict[str, Any]:
     """Run numeric (KS + PSI) and categorical (Chi-square + unseen rate) drift checks."""
+    cfg = load_monitoring_thresholds()["feature_a"]
+    psi_warn = float(cfg["psi_warning"] if psi_warn is None else psi_warn)
+    psi_crit = float(cfg["psi_critical"] if psi_crit is None else psi_crit)
+    ks_alpha = float(cfg["ks_alpha"] if ks_alpha is None else ks_alpha)
+    unseen_warn = float(cfg["unseen_category_rate_warning"] if unseen_warn is None else unseen_warn)
+
     numeric_results: dict[str, Any] = {}
     categorical_results: dict[str, Any] = {}
     drifted_features: list[str] = []
@@ -82,7 +131,7 @@ def evaluate_drift_suite(
             chi_stat, chi_p = chisquare(cur_freq, f_exp=expected)
         else:
             chi_stat, chi_p = 0.0, 1.0
-        drifted = bool(unseen_rate > 0.05 or chi_p < ks_alpha)
+        drifted = bool(unseen_rate > unseen_warn or chi_p < ks_alpha)
         if drifted:
             drifted_features.append(col)
         categorical_results[col] = {
@@ -136,20 +185,27 @@ def evaluate_alerts(
     drift_report: dict[str, Any],
     quality_report: QualityResult,
     perf_report: dict[str, float] | None = None,
-    min_roc_auc: float = 0.60,
-    max_drift_share: float = 0.30,
+    min_roc_auc: float | None = None,
+    max_drift_share: float | None = None,
+    warn_drift_share: float | None = None,
 ) -> dict[str, Any]:
     """Evaluate calibrated alert rules and return severity + triggered reasons."""
+    cfg = load_monitoring_thresholds()["feature_a"]
+    min_roc_auc = float(cfg["min_roc_auc"] if min_roc_auc is None else min_roc_auc)
+    max_drift_share = float(cfg["drift_share_critical"] if max_drift_share is None else max_drift_share)
+    warn_drift_share = float(cfg["drift_share_warning"] if warn_drift_share is None else warn_drift_share)
+
     reasons: list[str] = []
     severity = "OK"
 
     if not quality_report.healthy:
         reasons.append("Data quality / ingestion health check failed")
         severity = "CRITICAL"
-    if drift_report.get("drift_share", 0.0) >= max_drift_share:
-        reasons.append(f"Drift share {drift_report['drift_share']} >= {max_drift_share}")
+    drift_share = float(drift_report.get("drift_share", 0.0))
+    if drift_share >= max_drift_share:
+        reasons.append(f"Drift share {drift_share} >= {max_drift_share}")
         severity = "CRITICAL"
-    elif drift_report.get("n_drifted_features", 0) > 0:
+    elif drift_share >= warn_drift_share or drift_report.get("n_drifted_features", 0) > 0:
         reasons.append(f"Feature drift detected in {drift_report['drifted_features']}")
         if severity == "OK":
             severity = "WARNING"

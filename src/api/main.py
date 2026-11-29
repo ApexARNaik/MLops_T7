@@ -2,7 +2,9 @@ import json
 import logging
 import os
 import re
+import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -10,11 +12,25 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from src.answer_feedback import predict as feedback
-from src.common.schemas import ApproveRequest, FeedbackRequest, HobbyRequest
+from src.common.schemas import ApproveRequest, FeedbackRequest, HobbyFeedbackRequest, HobbyRequest, RollbackRequest
 from src.hobby_learning import predict as hobby
+from src.monitoring.drift import load_monitoring_thresholds
+from src.monitoring.feedback_store import (
+    evaluate_retraining_triggers,
+    load_feedback_history,
+    record_feature_a_feedback,
+    record_feature_b_feedback,
+)
+from src.monitoring.governance import (
+    load_audit_trail,
+    load_governance_manifest,
+    rollback_model_version,
+)
+from src.monitoring.metrics import METRICS
+from src.monitoring.replay import check_feature_b_monitoring_readiness
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = REPO_ROOT / "models"
@@ -64,8 +80,25 @@ def _request_id(request: Request) -> str:
 @app.middleware("http")
 async def assign_request_id(request: Request, call_next: Any) -> Any:
     request.state.request_id = str(uuid.uuid4())
+    t0 = time.perf_counter()
     response = await call_next(request)
+    duration_s = time.perf_counter() - t0
     response.headers["X-Request-ID"] = request.state.request_id
+    METRICS.observe_request(request.method, request.url.path, response.status_code, duration_s)
+    log.info(
+        json.dumps(
+            {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "level": "INFO",
+                "service": "study-assistant-api",
+                "request_id": request.state.request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": round(duration_s * 1000, 2),
+            }
+        )
+    )
     return response
 
 
@@ -330,6 +363,7 @@ def models(request: Request) -> dict[str, Any]:
 
 @app.post("/api/v1/hobby-learning/recommend", tags=["hobby learning"])
 def recommend(request: Request, payload: HobbyRequest) -> dict[str, Any]:
+    METRICS.observe_prediction("learning")
     return _call_predictor(
         request,
         hobby,
@@ -341,6 +375,7 @@ def recommend(request: Request, payload: HobbyRequest) -> dict[str, Any]:
 
 @app.post("/api/v1/answer-feedback/evaluate", tags=["answer feedback"])
 def evaluate(request: Request, payload: FeedbackRequest) -> dict[str, Any]:
+    METRICS.observe_prediction("answer")
     response = _call_predictor(
         request,
         feedback,
@@ -359,15 +394,29 @@ def evaluate(request: Request, payload: FeedbackRequest) -> dict[str, Any]:
 
 @app.post("/api/v1/answer-feedback/approve", tags=["answer feedback"])
 def approve(request: Request, payload: ApproveRequest) -> dict[str, Any]:
+    METRICS.observe_teacher_approval()
+    METRICS.observe_feedback("B")
     metadata = _load_metadata("answer")
+    fb_record = record_feature_b_feedback(
+        request_id=_request_id(request),
+        assessment_id=payload.assessment_id,
+        qid=payload.qid,
+        estimated_mark=payload.estimated_mark,
+        approved_mark=payload.approved_mark,
+        max_mark=payload.max_mark,
+        model_name=metadata["model_name"],
+        model_version=metadata["model_version"],
+    )
     log.info(
-        "request_id=%s model=%s version=%s teacher_approval=true",
+        "request_id=%s model=%s version=%s teacher_approval=true record_id=%s",
         _request_id(request),
         metadata["model_name"],
         metadata["model_version"],
+        fb_record["record_id"],
     )
     return {
         "request_id": _request_id(request),
+        "record_id": fb_record["record_id"],
         "assessment_id": payload.assessment_id,
         "qid": payload.qid,
         "estimated_mark": payload.estimated_mark,
@@ -377,3 +426,214 @@ def approve(request: Request, payload: ApproveRequest) -> dict[str, Any]:
         "model_name": metadata["model_name"],
         "model_version": metadata["model_version"],
     }
+
+
+@app.post("/api/v1/hobby-learning/feedback", tags=["hobby learning"])
+def hobby_feedback(request: Request, payload: HobbyFeedbackRequest) -> dict[str, Any]:
+    METRICS.observe_feedback("A")
+    metadata = _load_metadata("learning")
+    fb_record = record_feature_a_feedback(
+        request_id=_request_id(request),
+        prediction_request_id=payload.prediction_request_id,
+        learner_id=payload.learner_id,
+        target_problem_id=payload.target_problem_id,
+        predicted_probability=payload.predicted_probability,
+        actual_correct=payload.actual_correct,
+        model_name=metadata["model_name"],
+        model_version=metadata["model_version"],
+    )
+    log.info(
+        "request_id=%s model=%s version=%s verified_feedback=true record_id=%s",
+        _request_id(request),
+        metadata["model_name"],
+        metadata["model_version"],
+        fb_record["record_id"],
+    )
+    return {
+        "request_id": _request_id(request),
+        "record_id": fb_record["record_id"],
+        "learner_hash": fb_record["learner_hash"],
+        "status": "verified_feedback_recorded",
+        "model_name": metadata["model_name"],
+        "model_version": metadata["model_version"],
+    }
+
+
+def _require_monitoring_access(request: Request) -> None:
+    expected_key = os.getenv("MONITORING_API_KEY", "").strip()
+    if expected_key and request.headers.get("X-Monitoring-Key", "") != expected_key:
+        raise HTTPException(status_code=403, detail="Invalid or missing monitoring key.")
+
+
+def _load_replay_report() -> dict[str, Any] | None:
+    report_path = REPO_ROOT / "reports" / "monitoring" / "feature_a_replay_report.json"
+    if not report_path.is_file():
+        return None
+    try:
+        return json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+@app.get("/metrics", tags=["monitoring"], response_class=PlainTextResponse)
+def prometheus_metrics() -> str:
+    missing, _ = _model_readiness()
+    METRICS.set_model_readiness(len(missing) == 0)
+    return METRICS.render_prometheus()
+
+
+@app.get("/api/v1/monitoring/summary", tags=["monitoring"])
+def monitoring_summary(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    missing, models_info = _model_readiness()
+    METRICS.set_model_readiness(len(missing) == 0)
+    fb_summary = load_feedback_history(limit=10)
+    replay_report = _load_replay_report()
+    fb_ready = check_feature_b_monitoring_readiness()
+    comp_path = REPO_ROOT / "reports" / "phase3" / "model_comparison.json"
+    comparison = json.loads(comp_path.read_text(encoding="utf-8")) if comp_path.is_file() else None
+    return {
+        "request_id": _request_id(request),
+        "live_api_metrics": METRICS.snapshot(),
+        "models_ready": len(missing) == 0,
+        "models": models_info,
+        "thresholds": load_monitoring_thresholds(),
+        "feature_a_replay": replay_report,
+        "feature_b_monitoring": fb_ready,
+        "feedback_summary": fb_summary,
+        "retraining_triggers": {
+            "feature_a": evaluate_retraining_triggers(
+                feature="A",
+                verified_feedback_count=fb_summary["feature_a_count"],
+            ),
+            "feature_b": evaluate_retraining_triggers(
+                feature="B",
+                ocr_healthy=fb_ready["ocr_dataset_present"],
+                verified_feedback_count=fb_summary["feature_b_count"],
+            ),
+        },
+        "governance": {
+            "manifest": load_governance_manifest(),
+            "comparison": comparison,
+            "audit_trail_count": len(load_audit_trail()),
+        },
+    }
+
+
+@app.get("/api/v1/monitoring/alerts", tags=["monitoring"])
+def monitoring_alerts(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    report = _load_replay_report()
+    alerts = []
+    if report:
+        ts = datetime.now(timezone.utc).isoformat()
+        for idx, (scenario, data) in enumerate(report.get("scenarios", {}).items(), start=1):
+            alert = data.get("alert", {})
+            sev = alert.get("severity", "UNKNOWN")
+            alerts.append(
+                {
+                    "alert_id": f"fa-replay-{idx:03d}",
+                    "feature": "A",
+                    "batch_id": scenario,
+                    "scenario": scenario,
+                    "source": report.get("mode", "simulated_historical_replay"),
+                    "severity": sev,
+                    "triggered": bool(alert.get("triggered", False)),
+                    "reasons": alert.get("reasons", []),
+                    "timestamp": ts,
+                    "suggested_action": (
+                        "Inspect drifted features and hold promotion" if sev != "OK" else "No action required"
+                    ),
+                    "resolution_status": "resolved" if sev == "OK" else "open",
+                }
+            )
+    return {"request_id": _request_id(request), "alerts": alerts}
+
+
+@app.get("/api/v1/monitoring/feature-a", tags=["monitoring"])
+def monitoring_feature_a(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    return {"request_id": _request_id(request), "feature_a_replay": _load_replay_report()}
+
+
+@app.get("/api/v1/monitoring/feature-b", tags=["monitoring"])
+def monitoring_feature_b(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    return {"request_id": _request_id(request), "feature_b_monitoring": check_feature_b_monitoring_readiness()}
+
+
+@app.get("/api/v1/monitoring/performance", tags=["monitoring"])
+def monitoring_performance(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    report = _load_replay_report()
+    perf = {k: v.get("performance", {}) for k, v in (report or {}).get("scenarios", {}).items()}
+    return {
+        "request_id": _request_id(request),
+        "feature_a_simulated_performance": perf,
+        "feature_b_status": check_feature_b_monitoring_readiness()["status"],
+    }
+
+
+@app.get("/api/v1/monitoring/system", tags=["monitoring"])
+def monitoring_system(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    missing, models_info = _model_readiness()
+    METRICS.set_model_readiness(len(missing) == 0)
+    return {
+        "request_id": _request_id(request),
+        "models_ready": len(missing) == 0,
+        "models": models_info,
+        "live_api_metrics": METRICS.snapshot(),
+    }
+
+
+@app.get("/api/v1/monitoring/feedback", tags=["monitoring"])
+def monitoring_feedback(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    return {"request_id": _request_id(request), **load_feedback_history(limit=50)}
+
+
+@app.get("/api/v1/monitoring/retraining-triggers", tags=["monitoring"])
+def monitoring_retraining_triggers(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    fb_summary = load_feedback_history(limit=10)
+    fb_ready = check_feature_b_monitoring_readiness()
+    trig_a = evaluate_retraining_triggers(feature="A", verified_feedback_count=fb_summary["feature_a_count"])
+    trig_b = evaluate_retraining_triggers(
+        feature="B",
+        ocr_healthy=fb_ready["ocr_dataset_present"],
+        verified_feedback_count=fb_summary["feature_b_count"],
+    )
+    METRICS.observe_retraining_trigger(trig_a["decision"])
+    return {
+        "request_id": _request_id(request),
+        "feature_a": trig_a,
+        "feature_b": trig_b,
+    }
+
+
+@app.get("/api/v1/monitoring/governance", tags=["monitoring"])
+def monitoring_governance(request: Request) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    comp_path = REPO_ROOT / "reports" / "phase3" / "model_comparison.json"
+    comparison = json.loads(comp_path.read_text(encoding="utf-8")) if comp_path.is_file() else None
+    return {
+        "request_id": _request_id(request),
+        "manifest": load_governance_manifest(),
+        "comparison": comparison,
+        "audit_trail": load_audit_trail(limit=25),
+    }
+
+
+@app.post("/api/v1/monitoring/governance/rollback", tags=["monitoring"])
+def monitoring_governance_rollback(request: Request, payload: RollbackRequest) -> dict[str, Any]:
+    _require_monitoring_access(request)
+    try:
+        result = rollback_model_version(
+            target_version=payload.target_version,
+            reason=payload.reason,
+            approver=payload.approver,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"request_id": _request_id(request), **result}

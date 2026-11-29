@@ -56,3 +56,21 @@ class ApproveRequest(BaseModel):
         if self.approved_mark > self.max_mark:
             raise ValueError("approved_mark cannot exceed max_mark.")
         return self
+
+
+class HobbyFeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prediction_request_id: NonEmptyString
+    learner_id: NonEmptyString
+    target_problem_id: NonEmptyString
+    predicted_probability: float = Field(ge=0.0, le=1.0)
+    actual_correct: int = Field(ge=0, le=1)
+
+
+class RollbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    target_version: NonEmptyString
+    reason: NonEmptyString
+    approver: NonEmptyString

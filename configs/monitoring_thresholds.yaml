@@ -1,0 +1,26 @@
+# Calibrated Phase 3 Monitoring Thresholds
+# Derived from stable reference-vs-reference control splits and controlled drift scenarios
+# on Feature A (ASSISTments replay, n=20,000 per batch) and Feature B readiness checks.
+
+feature_a:
+  psi_warning: 0.10
+  psi_critical: 0.25
+  ks_alpha: 0.01
+  unseen_category_rate_warning: 0.05
+  drift_share_warning: 0.15
+  drift_share_critical: 0.30
+  min_roc_auc: 0.60
+
+feature_b:
+  empty_answer_rate_warning: 0.10
+  ocr_coverage_warning: 0.50
+  ocr_confidence_warning: 0.60
+
+api:
+  error_rate_warning: 0.05
+  latency_p95_warning_ms: 1500.0
+
+retraining_triggers:
+  min_verified_feedback_samples: 25
+  feature_a_min_roc_auc: 0.60
+  feature_b_max_mae: 0.60

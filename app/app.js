@@ -8,6 +8,7 @@ import { HobbyRecommenderComponent } from './components/HobbyRecommender.js';
 import { AnswerEvaluatorComponent } from './components/AnswerEvaluator.js';
 import { TeacherReviewComponent } from './components/TeacherReview.js';
 import { ModelInspectorComponent } from './components/ModelInspector.js';
+import { MonitoringDashboardComponent } from './components/MonitoringDashboard.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const API_BASE_URL = window.API_BASE_URL || 'http://127.0.0.1:8000';
@@ -43,10 +44,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   modelInspector.render();
 
+  const monitoringDashboard = new MonitoringDashboardComponent('monitoring-mount', {
+    apiBaseUrl: API_BASE_URL,
+  });
+  monitoringDashboard.render();
+
   // 3. Initialize Tabs
   const tabs = new TabsComponent('tabs-mount', (activeTab) => {
     if (activeTab === 'model-inspector') {
       modelInspector.fetchModels();
+    } else if (activeTab === 'monitoring') {
+      monitoringDashboard.fetchMonitoring();
     }
   });
   tabs.render();
