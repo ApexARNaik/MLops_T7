@@ -46,16 +46,16 @@ jobs:
 
       - name: Lint with Ruff
         run: |
-          ruff check src/api src/hobby_learning src/answer_feedback src/common
+          ruff check src/api src/hobby_learning src/answer_feedback src/common src/monitoring
 
       - name: Format check with Ruff
         run: |
-          ruff format --check src/api src/hobby_learning src/answer_feedback src/common
+          ruff format --check src/api src/hobby_learning src/answer_feedback src/common src/monitoring
 
       - name: Dependency vulnerability scan (pip-audit)
         run: |
           pip-audit -r requirements-serving.txt --ignore-vuln GHSA-w73w-5m7g-f7qc
-          pip-audit -r requirements-dev.txt --ignore-vuln GHSA-w73w-5m7g-f7qc || true
+          pip-audit -r requirements-dev.txt --ignore-vuln GHSA-w73w-5m7g-f7qc --ignore-vuln PYSEC-2026-2447
 
       - name: Execute PyTest test suite
         run: |

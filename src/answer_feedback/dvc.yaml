@@ -18,9 +18,9 @@ stages:
       - data/answer_feedback/processed/features.csv
       - data/answer_feedback/processed/rubric.json
     outs:
-      - models/answer_model.joblib:
+      - models/answer_feedback/answer_model.joblib:
           cache: false
-      - models/answer_meta.json:
+      - models/answer_feedback/answer_meta.json:
           cache: false
       - docs/model_comparison_results.csv:
           cache: false

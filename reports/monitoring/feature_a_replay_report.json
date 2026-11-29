@@ -1,0 +1,542 @@
+{
+  "mode": "simulated_historical_replay",
+  "feature": "hobby_learning_assistments_candidate",
+  "seed": 42,
+  "params_source": "params.yaml",
+  "reference_rows": 208116,
+  "scenarios": {
+    "historical_window_1": {
+      "quality": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_rows": 69372,
+        "missing_columns": [],
+        "missing_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.014833,
+          "user_prev_attempts_mean": 0.014833,
+          "user_prev_hints_mean": 0.014833,
+          "user_skill_prev_count": 0.229444,
+          "user_skill_prev_accuracy": 0.336245,
+          "n_skill_components": 0.229444,
+          "skill_name": 0.241567
+        },
+        "outlier_rates": {
+          "user_prev_count": 0.016808,
+          "user_prev_accuracy": 0.0,
+          "user_prev_attempts_mean": 0.057094,
+          "user_prev_hints_mean": 0.007375,
+          "user_skill_prev_count": 0.025386,
+          "user_skill_prev_accuracy": 0.0,
+          "n_skill_components": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": false
+      },
+      "drift": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_features_checked": 8,
+        "n_drifted_features": 3,
+        "drift_share": 0.375,
+        "drifted_features": [
+          "user_prev_accuracy",
+          "user_prev_hints_mean",
+          "skill_name"
+        ],
+        "numeric": {
+          "user_prev_count": {
+            "ks_stat": 0.075419,
+            "ks_p_value": 0.0,
+            "psi": 0.059844,
+            "drifted": false
+          },
+          "user_prev_accuracy": {
+            "ks_stat": 0.119491,
+            "ks_p_value": 0.0,
+            "psi": 0.111376,
+            "drifted": true
+          },
+          "user_prev_attempts_mean": {
+            "ks_stat": 0.035859,
+            "ks_p_value": 0.0,
+            "psi": 0.017615,
+            "drifted": false
+          },
+          "user_prev_hints_mean": {
+            "ks_stat": 0.128141,
+            "ks_p_value": 0.0,
+            "psi": 0.133683,
+            "drifted": true
+          },
+          "user_skill_prev_count": {
+            "ks_stat": 0.030418,
+            "ks_p_value": 0.0,
+            "psi": 0.013115,
+            "drifted": false
+          },
+          "user_skill_prev_accuracy": {
+            "ks_stat": 0.094565,
+            "ks_p_value": 0.0,
+            "psi": 0.048736,
+            "drifted": false
+          },
+          "n_skill_components": {
+            "ks_stat": 0.05687,
+            "ks_p_value": 0.0,
+            "psi": 0.022385,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "skill_name": {
+            "chi2_stat": 7491.6963,
+            "chi2_p_value": 0.0,
+            "unseen_rate": 0.002033,
+            "drifted": true
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "accuracy": 0.687352,
+        "f1": 0.760567,
+        "roc_auc": 0.726964
+      },
+      "alert": {
+        "severity": "CRITICAL",
+        "triggered": true,
+        "reasons": [
+          "Data quality / ingestion health check failed",
+          "Drift share 0.375 >= 0.3"
+        ]
+      }
+    },
+    "historical_window_2": {
+      "quality": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_rows": 69372,
+        "missing_columns": [],
+        "missing_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.006328,
+          "user_prev_attempts_mean": 0.006328,
+          "user_prev_hints_mean": 0.006328,
+          "user_skill_prev_count": 0.175575,
+          "user_skill_prev_accuracy": 0.277043,
+          "n_skill_components": 0.175575,
+          "skill_name": 0.203339
+        },
+        "outlier_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.008574,
+          "user_prev_attempts_mean": 0.035513,
+          "user_prev_hints_mean": 0.017568,
+          "user_skill_prev_count": 0.043153,
+          "user_skill_prev_accuracy": 0.0,
+          "n_skill_components": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": false
+      },
+      "drift": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_features_checked": 8,
+        "n_drifted_features": 5,
+        "drift_share": 0.625,
+        "drifted_features": [
+          "user_prev_count",
+          "user_prev_accuracy",
+          "user_prev_attempts_mean",
+          "user_prev_hints_mean",
+          "skill_name"
+        ],
+        "numeric": {
+          "user_prev_count": {
+            "ks_stat": 0.344327,
+            "ks_p_value": 0.0,
+            "psi": 0.582251,
+            "drifted": true
+          },
+          "user_prev_accuracy": {
+            "ks_stat": 0.123121,
+            "ks_p_value": 0.0,
+            "psi": 0.144447,
+            "drifted": true
+          },
+          "user_prev_attempts_mean": {
+            "ks_stat": 0.154585,
+            "ks_p_value": 0.0,
+            "psi": 0.196679,
+            "drifted": true
+          },
+          "user_prev_hints_mean": {
+            "ks_stat": 0.086251,
+            "ks_p_value": 0.0,
+            "psi": 0.145475,
+            "drifted": true
+          },
+          "user_skill_prev_count": {
+            "ks_stat": 0.030186,
+            "ks_p_value": 0.0,
+            "psi": 0.006659,
+            "drifted": false
+          },
+          "user_skill_prev_accuracy": {
+            "ks_stat": 0.122997,
+            "ks_p_value": 0.0,
+            "psi": 0.073636,
+            "drifted": false
+          },
+          "n_skill_components": {
+            "ks_stat": 0.034946,
+            "ks_p_value": 0.0,
+            "psi": 0.008856,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "skill_name": {
+            "chi2_stat": 10686.8535,
+            "chi2_p_value": 0.0,
+            "unseen_rate": 0.008202,
+            "drifted": true
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "accuracy": 0.71056,
+        "f1": 0.818695,
+        "roc_auc": 0.658968
+      },
+      "alert": {
+        "severity": "CRITICAL",
+        "triggered": true,
+        "reasons": [
+          "Data quality / ingestion health check failed",
+          "Drift share 0.625 >= 0.3"
+        ]
+      }
+    },
+    "controlled_covariate_shift": {
+      "quality": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_rows": 69372,
+        "missing_columns": [],
+        "missing_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.006328,
+          "user_prev_attempts_mean": 0.006328,
+          "user_prev_hints_mean": 0.006328,
+          "user_skill_prev_count": 0.175575,
+          "user_skill_prev_accuracy": 0.277043,
+          "n_skill_components": 0.175575,
+          "skill_name": 0.203339
+        },
+        "outlier_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.0,
+          "user_prev_attempts_mean": 0.035513,
+          "user_prev_hints_mean": 0.017568,
+          "user_skill_prev_count": 0.043153,
+          "user_skill_prev_accuracy": 0.0,
+          "n_skill_components": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": false
+      },
+      "drift": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_features_checked": 8,
+        "n_drifted_features": 5,
+        "drift_share": 0.625,
+        "drifted_features": [
+          "user_prev_count",
+          "user_prev_accuracy",
+          "user_prev_attempts_mean",
+          "user_prev_hints_mean",
+          "skill_name"
+        ],
+        "numeric": {
+          "user_prev_count": {
+            "ks_stat": 0.344327,
+            "ks_p_value": 0.0,
+            "psi": 0.582251,
+            "drifted": true
+          },
+          "user_prev_accuracy": {
+            "ks_stat": 0.754627,
+            "ks_p_value": 0.0,
+            "psi": 7.578643,
+            "drifted": true
+          },
+          "user_prev_attempts_mean": {
+            "ks_stat": 0.154585,
+            "ks_p_value": 0.0,
+            "psi": 0.196679,
+            "drifted": true
+          },
+          "user_prev_hints_mean": {
+            "ks_stat": 0.991269,
+            "ks_p_value": 0.0,
+            "psi": 12.437415,
+            "drifted": true
+          },
+          "user_skill_prev_count": {
+            "ks_stat": 0.030186,
+            "ks_p_value": 0.0,
+            "psi": 0.006659,
+            "drifted": false
+          },
+          "user_skill_prev_accuracy": {
+            "ks_stat": 0.122997,
+            "ks_p_value": 0.0,
+            "psi": 0.073636,
+            "drifted": false
+          },
+          "n_skill_components": {
+            "ks_stat": 0.034946,
+            "ks_p_value": 0.0,
+            "psi": 0.008856,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "skill_name": {
+            "chi2_stat": 10686.8535,
+            "chi2_p_value": 0.0,
+            "unseen_rate": 0.008202,
+            "drifted": true
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "accuracy": 0.361558,
+        "f1": 0.172923,
+        "roc_auc": 0.656935
+      },
+      "alert": {
+        "severity": "CRITICAL",
+        "triggered": true,
+        "reasons": [
+          "Data quality / ingestion health check failed",
+          "Drift share 0.625 >= 0.3"
+        ]
+      }
+    },
+    "controlled_missingness_30pct": {
+      "quality": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_rows": 69372,
+        "missing_columns": [],
+        "missing_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.006328,
+          "user_prev_attempts_mean": 0.006328,
+          "user_prev_hints_mean": 0.006328,
+          "user_skill_prev_count": 0.175575,
+          "user_skill_prev_accuracy": 0.493456,
+          "n_skill_components": 0.175575,
+          "skill_name": 0.203339
+        },
+        "outlier_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.008574,
+          "user_prev_attempts_mean": 0.035513,
+          "user_prev_hints_mean": 0.017568,
+          "user_skill_prev_count": 0.043153,
+          "user_skill_prev_accuracy": 0.0,
+          "n_skill_components": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": false
+      },
+      "drift": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_features_checked": 8,
+        "n_drifted_features": 5,
+        "drift_share": 0.625,
+        "drifted_features": [
+          "user_prev_count",
+          "user_prev_accuracy",
+          "user_prev_attempts_mean",
+          "user_prev_hints_mean",
+          "skill_name"
+        ],
+        "numeric": {
+          "user_prev_count": {
+            "ks_stat": 0.344327,
+            "ks_p_value": 0.0,
+            "psi": 0.582251,
+            "drifted": true
+          },
+          "user_prev_accuracy": {
+            "ks_stat": 0.123121,
+            "ks_p_value": 0.0,
+            "psi": 0.144447,
+            "drifted": true
+          },
+          "user_prev_attempts_mean": {
+            "ks_stat": 0.154585,
+            "ks_p_value": 0.0,
+            "psi": 0.196679,
+            "drifted": true
+          },
+          "user_prev_hints_mean": {
+            "ks_stat": 0.086251,
+            "ks_p_value": 0.0,
+            "psi": 0.145475,
+            "drifted": true
+          },
+          "user_skill_prev_count": {
+            "ks_stat": 0.030186,
+            "ks_p_value": 0.0,
+            "psi": 0.006659,
+            "drifted": false
+          },
+          "user_skill_prev_accuracy": {
+            "ks_stat": 0.123965,
+            "ks_p_value": 0.0,
+            "psi": 0.073776,
+            "drifted": false
+          },
+          "n_skill_components": {
+            "ks_stat": 0.034946,
+            "ks_p_value": 0.0,
+            "psi": 0.008856,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "skill_name": {
+            "chi2_stat": 10686.8535,
+            "chi2_p_value": 0.0,
+            "unseen_rate": 0.008202,
+            "drifted": true
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "accuracy": 0.708081,
+        "f1": 0.819396,
+        "roc_auc": 0.653965
+      },
+      "alert": {
+        "severity": "CRITICAL",
+        "triggered": true,
+        "reasons": [
+          "Data quality / ingestion health check failed",
+          "Drift share 0.625 >= 0.3"
+        ]
+      }
+    },
+    "controlled_unseen_category": {
+      "quality": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_rows": 69372,
+        "missing_columns": [],
+        "missing_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.006328,
+          "user_prev_attempts_mean": 0.006328,
+          "user_prev_hints_mean": 0.006328,
+          "user_skill_prev_count": 0.175575,
+          "user_skill_prev_accuracy": 0.277043,
+          "n_skill_components": 0.175575,
+          "skill_name": 0.0
+        },
+        "outlier_rates": {
+          "user_prev_count": 0.0,
+          "user_prev_accuracy": 0.008574,
+          "user_prev_attempts_mean": 0.035513,
+          "user_prev_hints_mean": 0.017568,
+          "user_skill_prev_count": 0.043153,
+          "user_skill_prev_accuracy": 0.0,
+          "n_skill_components": 0.0
+        },
+        "duplicate_rows": 0,
+        "healthy": false
+      },
+      "drift": {
+        "schema_name": "feature_a_candidate_assistments",
+        "n_features_checked": 8,
+        "n_drifted_features": 5,
+        "drift_share": 0.625,
+        "drifted_features": [
+          "user_prev_count",
+          "user_prev_accuracy",
+          "user_prev_attempts_mean",
+          "user_prev_hints_mean",
+          "skill_name"
+        ],
+        "numeric": {
+          "user_prev_count": {
+            "ks_stat": 0.344327,
+            "ks_p_value": 0.0,
+            "psi": 0.582251,
+            "drifted": true
+          },
+          "user_prev_accuracy": {
+            "ks_stat": 0.123121,
+            "ks_p_value": 0.0,
+            "psi": 0.144447,
+            "drifted": true
+          },
+          "user_prev_attempts_mean": {
+            "ks_stat": 0.154585,
+            "ks_p_value": 0.0,
+            "psi": 0.196679,
+            "drifted": true
+          },
+          "user_prev_hints_mean": {
+            "ks_stat": 0.086251,
+            "ks_p_value": 0.0,
+            "psi": 0.145475,
+            "drifted": true
+          },
+          "user_skill_prev_count": {
+            "ks_stat": 0.030186,
+            "ks_p_value": 0.0,
+            "psi": 0.006659,
+            "drifted": false
+          },
+          "user_skill_prev_accuracy": {
+            "ks_stat": 0.122997,
+            "ks_p_value": 0.0,
+            "psi": 0.073636,
+            "drifted": false
+          },
+          "n_skill_components": {
+            "ks_stat": 0.034946,
+            "ks_p_value": 0.0,
+            "psi": 0.008856,
+            "drifted": false
+          }
+        },
+        "categorical": {
+          "skill_name": {
+            "chi2_stat": 0.0,
+            "chi2_p_value": 1.0,
+            "unseen_rate": 1.0,
+            "drifted": true
+          }
+        },
+        "evidently_available": false
+      },
+      "performance": {
+        "accuracy": 0.71056,
+        "f1": 0.818695,
+        "roc_auc": 0.658968
+      },
+      "alert": {
+        "severity": "CRITICAL",
+        "triggered": true,
+        "reasons": [
+          "Data quality / ingestion health check failed",
+          "Drift share 0.625 >= 0.3"
+        ]
+      }
+    }
+  }
+}

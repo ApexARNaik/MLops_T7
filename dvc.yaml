@@ -61,3 +61,19 @@ stages:
     outs:
       - reports/hobby_learning/threshold_analysis/threshold_results.json:
           cache: false
+
+  hobby_learning_monitoring:
+    cmd: python -m src.monitoring.replay
+    deps:
+      - src/monitoring/replay.py
+      - src/monitoring/drift.py
+      - src/monitoring/schemas.py
+      - data/hobby_learning
+      - models/hobby_learning/logistic_regression.joblib
+    params:
+      - seed
+    outs:
+      - reports/monitoring/feature_a_replay_report.json:
+          cache: false
+      - reports/monitoring/feature_a_replay_report.html:
+          cache: false

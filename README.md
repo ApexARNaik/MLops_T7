@@ -110,14 +110,23 @@ workstreams.
 
 ## Data sources and limitations
 
-- Hobby learning: MOOCCubeX, THU-KEG / XuetangX. Cite Yu et al., “MOOCCubeX:
-  A Large Knowledge-centered Repository for Adaptive Learning in MOOCs,”
-  CIKM 2021. Its slice is Chinese-language MOOC data and is not representative
-  of all learners.
+- Hobby learning:
+  - **Production serving artifact** (`models/learning_model.joblib`, `models/learning_meta.json`): MOOCCubeX slice (`roc_auc: 0.875`, `f1: 0.833`), historical provenance (`fast_run_learning_001`, marked `unverified_historical_run_id`).
+  - **DVC-reproduced candidate** (`data/hobby_learning.dvc`, MD5 `65080c105693c7a8dd282a3c5d268b74.dir`): ASSISTments chronological split (`277,488` train / `69,372` test; `logistic_regression` `roc_auc: 0.6590`, `f1: 0.8187`). Registered in `sqlite:///mlflow_A.db` as `study-assistant-learning-model` (`@candidate`); not promoted because `roc_auc < 0.80`.
 - Answer feedback: Dinesh K P, *A Dataset of Digitized Student Examination
   Papers, Answer Keys, and Manual Evaluations for Automated Grading Research*,
   Mendeley Data v1 (2026), DOI
-  [10.17632/sf3kvjwknt.1](https://data.mendeley.com/datasets/sf3kvjwknt/1),
+  [10.17632/sf3kvjwknt.1](https://data.mendeley.com/datasets/sf3kvjwknt/1).
+  Re-running `src/answer_feedback/dvc.yaml` and Feature B MLflow registration is
+  currently deferred because `data/answer_feedback/interim/answers_ocr.csv` and
+  raw student PDFs are not present in the workspace.
+
+## Phase 3 Monitoring & Historical Replay
+
+- `src/monitoring/schemas.py`: Separate schemas for MOOCCubeX serving, ASSISTments candidate, and Feature B answer feedback, plus data-quality/outlier checks.
+- `src/monitoring/drift.py`: KS + PSI numeric drift, Chi-square + unseen-category drift, verified-label performance, calibrated alerting, and JSON/HTML reporting.
+- `src/monitoring/replay.py`: Reproducible historical replay and controlled drift scenarios on `data/hobby_learning/processed/events.csv` (explicitly simulated, distinct from live production traffic), integrated into `dvc.yaml` (`hobby_learning_monitoring`) and logged to `sqlite:///mlflow_A.db` (`hobby_learning_monitoring` experiment).
+- Run manually: `python -m src.monitoring.replay`
   CC BY 4.0. Do not use `/Corrected_Pdf/` as model input.
 
 OCR quality depends on handwriting and transcription quality. Low OCR

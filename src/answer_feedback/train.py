@@ -58,7 +58,7 @@ MLFLOW_EXPERIMENT = "answer_feedback"
 REGISTERED_MODEL_NAME = "study-assistant-answer-scoring-model"
 MODEL_ALIAS = "champion"
 
-MODELS_DIR = "models"
+MODELS_DIR = os.path.join("models", "answer_feedback")
 MODEL_EXPORT_PATH = os.path.join(MODELS_DIR, "answer_model.joblib")
 META_EXPORT_PATH = os.path.join(MODELS_DIR, "answer_meta.json")
 DOCS_DIR = "docs"
