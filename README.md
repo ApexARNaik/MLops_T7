@@ -131,6 +131,10 @@ workstreams.
 - `src/monitoring/governance.py` & `src/monitoring/lifecycle_demo.py`: Champion-vs-challenger comparison (`reports/phase3/model_comparison.md`), promotion gates (no auto-promotion), rollback (`POST /api/v1/monitoring/governance/rollback`), audit trail (`reports/phase3/governance_audit_trail.jsonl`), and end-to-end lifecycle demo (`reports/phase3/lifecycle_demo_report.md`).
 - `src/monitoring/metrics.py` & API monitoring endpoints: `/metrics` (Prometheus text), `/api/v1/monitoring/summary`, `/alerts`, `/feedback`, `/retraining-triggers`, `/governance` (protected by `MONITORING_API_KEY` via `X-Monitoring-Key` when configured), structured privacy-safe JSON request logging, and the frontend **5. Monitoring & Drift** dashboard tab.
 - Run manually: `python -m src.monitoring.calibration`, `python -m src.monitoring.replay`, `python -m src.monitoring.lifecycle_demo`
+- **Live Deployments:**
+  - Backend (Render): `https://ai-study-assistant-api-p2ne.onrender.com` (`/health`, `/ready`, `/api/v1/models`, `/metrics`, protected `/api/v1/monitoring/*`)
+  - Frontend (Vercel): `https://ai-study-assistant-orpin-six.vercel.app` (5-tab UI including **5. Monitoring & Drift**)
+- **Final Reports & Checklist:** `reports/phase3/final_phase3_report.md`, `reports/phase3/demo_guide_8_to_12_min.md`, `reports/phase3/final_requirements_checklist.md`, `docs/phase3/governance_and_model_cards.md`
   CC BY 4.0. Do not use `/Corrected_Pdf/` as model input.
 
 OCR quality depends on handwriting and transcription quality. Low OCR

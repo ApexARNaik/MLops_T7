@@ -1,7 +1,7 @@
 # Phase 3 Demonstration Guide (8–12 Minutes)
 
 **Target Audience:** Course evaluators / engineering reviewers  
-**Prerequisites:** Backend (`uvicorn src.api.main:app --port 8000`) and Frontend (`python app/server.py` on port `3000`) running locally, or Render/Vercel URLs.
+**Live URLs:** Frontend `https://ai-study-assistant-orpin-six.vercel.app` | Backend `https://ai-study-assistant-api-p2ne.onrender.com` (or local `127.0.0.1:3000` / `127.0.0.1:8000`)
 
 ---
 

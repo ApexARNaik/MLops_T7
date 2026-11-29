@@ -35,11 +35,13 @@ Phase 3 extends the **AI-Powered Student Study Assistant** (`ApexARNaik/MLops_T7
 - **PyTest:** `113 passed, 1 warning` (`tests/test_monitoring.py`, `tests/api/test_api.py`, `tests/hobby_learning/*`, `tests/answer_feedback/*`, `tests/test_params_and_quality.py`).
 - **Ruff:** `ruff check` and `ruff format --check` passed across all 41 Python source files.
 - **Frontend Build:** `node scripts/build_frontend.js` succeeded (`dist/index.html`, `dist/config.js`).
-- **GitHub Actions (pre-fix run `46239431945` on `e253e7c`):** `Backend - Quality & Security`, `Frontend - Quality & Build`, and `Security - Secret Scanning` passed; `Backend - Docker Build & Smoke Test` failed due to training-only `PyYAML`/`scipy` imports in `src/api/main.py`, which has now been resolved via stdlib-only serving modules.
+- **GitHub Actions (`60121a1`):** All 4 jobs (`Backend - Quality & Security`, `Frontend - Quality & Build`, `Security - Secret Scanning`, `Backend - Docker Build & Smoke Test`) passed (`success`).
+- **Live Production Verification:**
+  - **Render Backend (`https://ai-study-assistant-api-p2ne.onrender.com`):** `/health` (`200`), `/ready` (`200`, `models_ready` for `learning` & `answer` v1.0.0), `/api/v1/models` (`200`), `/metrics` (`200`), `POST /api/v1/hobby-learning/recommend` (`200`), `POST /api/v1/answer-feedback/evaluate` (`200`), `/api/v1/monitoring/summary` (`403` without `X-Monitoring-Key`), `POST /api/v1/monitoring/governance/rollback` (`403` without `X-Monitoring-Key`).
+  - **Vercel Frontend (`https://ai-study-assistant-orpin-six.vercel.app`):** Verified in headless Chrome via CDP (`LIVE API_BASE_URL` = Render URL, `Models Ready (2)`, all 5 tabs rendered, `0` uncaught JS exceptions).
 
 ---
 
 ## 5. Remaining External Blockers
-1. **Docker Desktop Daemon:** Not running locally (`dockerDesktopLinuxEngine` pipe unavailable), so local `docker build` could not execute; clean serving-only venv (`requirements-serving.txt`) verified startup and endpoints instead.
+1. **DAGsHub Credentials (`DAGSHUB_USER_TOKEN`):** Not present in the local environment (`dvc status -r origin data/hobby_learning.dvc` shows 7 items pending push to DAGsHub `origin`, and remote MLflow sync requires `DAGSHUB_USER_TOKEN`). Local `sqlite:///mlflow_A.db` and `dvc.lock` are complete and verified.
 2. **Feature B OCR Dataset:** `data/answer_feedback/interim/answers_ocr.csv` is absent; Feature B drift/replay and challenger retraining remain deferred.
-3. **DAGsHub Credentials:** `DAGSHUB_USER_TOKEN` is required to push DVC cache/MLflow runs to the remote DAGsHub workspace.
