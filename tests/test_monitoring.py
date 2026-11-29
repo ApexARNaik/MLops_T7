@@ -169,20 +169,47 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
     assert evaluate_retraining_triggers(feature="A", verified_feedback_count=30)["should_retrain"] is True
     assert evaluate_retraining_triggers(feature="B", ocr_healthy=False)["decision"] == "DO_NOT_RETRAIN"
 
-    # Promotion gates: never auto-promote without reviewer_approved=True
+    # Promotion gates: preserve 0.80 production ROC-AUC bar and never auto-promote
     champ = {"roc_auc": 0.66, "f1_score": 0.82}
-    chal_good = {"roc_auc": 0.72, "f1_score": 0.84}
-    chal_bad = {"roc_auc": 0.55, "f1_score": 0.60}
-    assert evaluate_promotion_gates(champ, chal_good, reviewer_approved=False)["decision"] == "HOLD_PENDING_REVIEW"
-    assert evaluate_promotion_gates(champ, chal_good, reviewer_approved=True)["decision"] == "PROMOTED"
-    assert evaluate_promotion_gates(champ, chal_bad, reviewer_approved=True)["decision"] == "REJECTED"
+    chal_prod_ready = {"roc_auc": 0.81, "f1_score": 0.84}
+    chal_assistments = {"roc_auc": 0.72, "f1_score": 0.84}
+    assert evaluate_promotion_gates(champ, chal_prod_ready, reviewer_approved=False)["decision"] == "HOLD_PENDING_REVIEW"
+    assert evaluate_promotion_gates(champ, chal_prod_ready, reviewer_approved=True)["decision"] == "PROMOTED"
+    assert evaluate_promotion_gates(champ, chal_assistments, reviewer_approved=True)["decision"] == "REJECTED"
 
-    # Feedback & rollback endpoints
+    # Feedback provenance, duplicate prevention, and rollback security
     client = TestClient(app)
+    r_rec = client.post(
+        "/api/v1/hobby-learning/recommend",
+        json={
+            "learner_id": "learner-42",
+            "subject": "Math",
+            "topic": "Algebra",
+            "hobby": "music",
+            "target_problem_id": "P_1",
+        },
+    )
+    issued_req_id = r_rec.json()["request_id"]
+
+    # Unverified provenance (arbitrary request_id)
+    r_unver = client.post(
+        "/api/v1/hobby-learning/feedback",
+        json={
+            "prediction_request_id": "unissued-req-999",
+            "learner_id": "learner-42",
+            "target_problem_id": "prob-1",
+            "predicted_probability": 0.75,
+            "actual_correct": 1,
+        },
+    )
+    assert r_unver.status_code == 200
+    assert r_unver.json()["verified_label"] is False
+
+    # Verified provenance (issued by /recommend)
     r_fb = client.post(
         "/api/v1/hobby-learning/feedback",
         json={
-            "prediction_request_id": "req-1",
+            "prediction_request_id": issued_req_id,
             "learner_id": "learner-42",
             "target_problem_id": "prob-1",
             "predicted_probability": 0.75,
@@ -190,16 +217,39 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
         },
     )
     assert r_fb.status_code == 200
+    assert r_fb.json()["verified_label"] is True
     assert "learner_hash" in r_fb.json()
     assert "learner-42" not in fb_file.read_text(encoding="utf-8")
 
+    # Duplicate submission blocked with 409
+    r_dup = client.post(
+        "/api/v1/hobby-learning/feedback",
+        json={
+            "prediction_request_id": issued_req_id,
+            "learner_id": "learner-42",
+            "target_problem_id": "prob-1",
+            "predicted_probability": 0.75,
+            "actual_correct": 1,
+        },
+    )
+    assert r_dup.status_code == 409
+
     r_hist = client.get("/api/v1/monitoring/feedback")
     assert r_hist.status_code == 200
-    assert r_hist.json()["feature_a_count"] == 1
+    assert r_hist.json()["feature_a_count"] == 2
+    assert r_hist.json()["verified_feature_a_count"] == 1
 
     r_trig = client.get("/api/v1/monitoring/retraining-triggers")
     assert r_trig.status_code == 200
     assert "feature_a" in r_trig.json()
+
+    # Rollback fails closed without MONITORING_API_KEY
+    monkeypatch.delenv("MONITORING_API_KEY", raising=False)
+    r_rb_denied = client.post(
+        "/api/v1/monitoring/governance/rollback",
+        json={"target_version": "1.0.0-assistments", "reason": "Test", "approver": "qa"},
+    )
+    assert r_rb_denied.status_code == 403
 
     rb = rollback_model_version(
         target_version="1.0.0-assistments",

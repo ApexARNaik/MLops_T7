@@ -1,4 +1,4 @@
-"""Privacy-safe verified feedback store and retraining trigger evaluator (Phase 3 Batch 3)."""
+"""Privacy-safe verified feedback store, provenance checks, duplicate prevention, and triggers."""
 
 from __future__ import annotations
 
@@ -8,12 +8,31 @@ import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
-from src.monitoring.drift import load_monitoring_thresholds
+from src.monitoring.thresholds import load_monitoring_thresholds
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_FEEDBACK_PATH = REPO_ROOT / "reports" / "phase3" / "feedback_history.jsonl"
+
+_PROVENANCE_LOCK = Lock()
+_ISSUED_PREDICTION_IDS: set[str] = set()
+_ISSUED_ASSESSMENT_IDS: set[str] = set()
+
+
+class DuplicateFeedbackError(ValueError):
+    """Raised when feedback for the same prediction/assessment item is submitted twice."""
+
+
+def register_issued_prediction(request_id: str) -> None:
+    with _PROVENANCE_LOCK:
+        _ISSUED_PREDICTION_IDS.add(request_id)
+
+
+def register_issued_assessment(assessment_id: str) -> None:
+    with _PROVENANCE_LOCK:
+        _ISSUED_ASSESSMENT_IDS.add(assessment_id)
 
 
 def _feedback_path(path: Path | None = None) -> Path:
@@ -21,6 +40,21 @@ def _feedback_path(path: Path | None = None) -> Path:
         return path
     env_path = os.getenv("FEEDBACK_HISTORY_PATH", "").strip()
     return Path(env_path) if env_path else DEFAULT_FEEDBACK_PATH
+
+
+def _read_records(target: Path) -> list[dict[str, Any]]:
+    if not target.is_file():
+        return []
+    records: list[dict[str, Any]] = []
+    for line in target.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            records.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return records
 
 
 def _append_record(record: dict[str, Any], path: Path | None = None) -> dict[str, Any]:
@@ -41,9 +75,22 @@ def record_feature_b_feedback(
     max_mark: float,
     model_name: str,
     model_version: str,
+    provenance_verified: bool | None = None,
     path: Path | None = None,
 ) -> dict[str, Any]:
-    """Record privacy-safe teacher approval/override without storing raw answer text."""
+    """Record privacy-safe teacher approval/override with duplicate and provenance checks."""
+    target = _feedback_path(path)
+    existing = _read_records(target)
+    if any(
+        r.get("feature") == "B" and r.get("assessment_id") == assessment_id and r.get("qid") == qid for r in existing
+    ):
+        raise DuplicateFeedbackError(f"Duplicate feedback for assessment '{assessment_id}' question '{qid}'.")
+
+    with _PROVENANCE_LOCK:
+        is_verified = (
+            provenance_verified if provenance_verified is not None else (assessment_id in _ISSUED_ASSESSMENT_IDS)
+        )
+
     accepted = abs(float(estimated_mark) - float(approved_mark)) < 1e-6
     record = {
         "record_id": f"fb-b-{uuid.uuid4().hex[:12]}",
@@ -56,11 +103,12 @@ def record_feature_b_feedback(
         "approved_mark": round(float(approved_mark), 4),
         "max_mark": round(float(max_mark), 4),
         "accepted": accepted,
-        "verified_label": True,
+        "provenance_verified": bool(is_verified),
+        "verified_label": bool(is_verified),
         "model_name": model_name,
         "model_version": str(model_version),
     }
-    return _append_record(record, path=path)
+    return _append_record(record, path=target)
 
 
 def record_feature_a_feedback(
@@ -73,9 +121,22 @@ def record_feature_a_feedback(
     actual_correct: int,
     model_name: str,
     model_version: str,
+    provenance_verified: bool | None = None,
     path: Path | None = None,
 ) -> dict[str, Any]:
-    """Record privacy-safe verified Feature A exercise outcome (learner_id is SHA-256 hashed)."""
+    """Record privacy-safe Feature A outcome with provenance check and duplicate prevention."""
+    target = _feedback_path(path)
+    existing = _read_records(target)
+    if any(r.get("feature") == "A" and r.get("prediction_request_id") == prediction_request_id for r in existing):
+        raise DuplicateFeedbackError(f"Duplicate feedback for prediction_request_id '{prediction_request_id}'.")
+
+    with _PROVENANCE_LOCK:
+        is_verified = (
+            provenance_verified
+            if provenance_verified is not None
+            else (prediction_request_id in _ISSUED_PREDICTION_IDS)
+        )
+
     learner_hash = hashlib.sha256(learner_id.encode("utf-8")).hexdigest()[:12]
     record = {
         "record_id": f"fb-a-{uuid.uuid4().hex[:12]}",
@@ -87,37 +148,29 @@ def record_feature_a_feedback(
         "target_problem_id": target_problem_id,
         "predicted_probability": round(float(predicted_probability), 6),
         "actual_correct": int(actual_correct),
-        "verified_label": True,
+        "provenance_verified": bool(is_verified),
+        "verified_label": bool(is_verified),
         "model_name": model_name,
         "model_version": str(model_version),
     }
-    return _append_record(record, path=path)
+    return _append_record(record, path=target)
 
 
 def load_feedback_history(path: Path | None = None, limit: int = 100) -> dict[str, Any]:
     """Read auditable feedback history and compute privacy-safe aggregate stats."""
-    target = _feedback_path(path)
-    records: list[dict[str, Any]] = []
-    if target.is_file():
-        for line in target.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                records.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
-
+    records = _read_records(_feedback_path(path))
     fa = [r for r in records if r.get("feature") == "A"]
     fb = [r for r in records if r.get("feature") == "B"]
+    fa_verified = [r for r in fa if r.get("verified_label")]
+    fb_verified = [r for r in fb if r.get("verified_label")]
     fb_overrides = sum(1 for r in fb if not r.get("accepted", True))
     fa_acc = (
         round(
-            sum(1 for r in fa if (r.get("predicted_probability", 0.5) >= 0.5) == bool(r.get("actual_correct")))
-            / len(fa),
+            sum(1 for r in fa_verified if (r.get("predicted_probability", 0.5) >= 0.5) == bool(r.get("actual_correct")))
+            / len(fa_verified),
             4,
         )
-        if fa
+        if fa_verified
         else None
     )
 
@@ -125,6 +178,8 @@ def load_feedback_history(path: Path | None = None, limit: int = 100) -> dict[st
         "total_records": len(records),
         "feature_a_count": len(fa),
         "feature_b_count": len(fb),
+        "verified_feature_a_count": len(fa_verified),
+        "verified_feature_b_count": len(fb_verified),
         "feature_b_override_rate": round(fb_overrides / len(fb), 4) if fb else 0.0,
         "feature_a_verified_accuracy": fa_acc,
         "records": records[-limit:],

@@ -1,1 +1,0 @@
-{"record_id": "fb-b-c39a7327473b", "timestamp": "2026-11-29T07:44:02.073918+00:00", "feature": "B", "request_id": "104a6c14-cbd7-4e51-8244-c89e61e29727", "assessment_id": "assessment-1", "qid": "Q21", "estimated_mark": 1.0, "approved_mark": 2.0, "max_mark": 2.0, "accepted": false, "verified_label": true, "model_name": "study-assistant-answer-scoring-model", "model_version": "2"}

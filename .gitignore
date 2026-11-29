@@ -15,3 +15,5 @@ data/*/interim/
 .coverage
 htmlcov/
 .dvc/tmp/
+reports/phase3/feedback_history.jsonl
+reports/phase3/governance_audit_trail.jsonl

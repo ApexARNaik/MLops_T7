@@ -12,49 +12,8 @@ import pandas as pd
 from scipy.stats import chisquare, ks_2samp
 from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, roc_auc_score
 
-import yaml
-
 from src.monitoring.schemas import MonitoringSchema, QualityResult
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-THRESHOLDS_PATH = REPO_ROOT / "configs" / "monitoring_thresholds.yaml"
-
-
-def load_monitoring_thresholds(config_path: Path | None = None) -> dict[str, Any]:
-    """Load calibrated monitoring thresholds from YAML with safe defaults."""
-    defaults: dict[str, Any] = {
-        "feature_a": {
-            "psi_warning": 0.10,
-            "psi_critical": 0.25,
-            "ks_alpha": 0.01,
-            "unseen_category_rate_warning": 0.05,
-            "drift_share_warning": 0.15,
-            "drift_share_critical": 0.30,
-            "min_roc_auc": 0.60,
-        },
-        "feature_b": {
-            "empty_answer_rate_warning": 0.10,
-            "ocr_coverage_warning": 0.50,
-            "ocr_confidence_warning": 0.60,
-        },
-        "api": {
-            "error_rate_warning": 0.05,
-            "latency_p95_warning_ms": 1500.0,
-        },
-        "retraining_triggers": {
-            "min_verified_feedback_samples": 25,
-            "feature_a_min_roc_auc": 0.60,
-            "feature_b_max_mae": 0.60,
-        },
-    }
-    path = config_path or THRESHOLDS_PATH
-    if not path.is_file():
-        return defaults
-    loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    for section, vals in defaults.items():
-        if isinstance(loaded.get(section), dict):
-            vals.update(loaded[section])
-    return defaults
+from src.monitoring.thresholds import load_monitoring_thresholds
 
 
 def compute_psi(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> float:

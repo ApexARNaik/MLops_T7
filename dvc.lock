@@ -148,25 +148,58 @@ stages:
       size: 3386
     - path: src/monitoring/drift.py
       hash: md5
-      md5: 121ffb47ef61f53828b78a45255bd9ce
-      size: 7823
+      md5: f1619df449a9426ea2eac44a65be113b
+      size: 8793
     - path: src/monitoring/replay.py
       hash: md5
-      md5: da774a26a61b29d09ab3e8e3554e48f5
-      size: 5624
+      md5: 464f9b87d173bbc234a1558c8bb81453
+      size: 5275
     - path: src/monitoring/schemas.py
       hash: md5
-      md5: 7a6c2899e62743f6e8e6253932ad7ed7
-      size: 4206
+      md5: 810a2d5171f97fdf1b94e8ea9932da2d
+      size: 4233
     params:
       params.yaml:
         seed: 42
     outs:
     - path: reports/monitoring/feature_a_replay_report.html
       hash: md5
-      md5: cb3ac27c076ebd640f86e9b17f3768c9
-      size: 1795
+      md5: bd56b0e0f8dcc77258facd87de9e3666
+      size: 1778
     - path: reports/monitoring/feature_a_replay_report.json
       hash: md5
-      md5: 3d6986b84d66d27c5fa24c5088e20cf4
-      size: 16183
+      md5: 267ef05f6203b8a325c875f0e5115513
+      size: 18892
+  hobby_learning_challenger_retrain:
+    cmd: python -m src.hobby_learning.retrain_challenger
+    deps:
+    - path: data/hobby_learning
+      hash: md5
+      md5: 65080c105693c7a8dd282a3c5d268b74.dir
+      size: 317087238
+      nfiles: 6
+    - path: src/common/params.py
+      hash: md5
+      md5: 7cfecb6ffe79416e14bfc9518ee7e32f
+      size: 956
+    - path: src/hobby_learning/retrain_challenger.py
+      hash: md5
+      md5: b1ce46608d60be946a80eb8e35bece63
+      size: 5471
+    - path: src/hobby_learning/train.py
+      hash: md5
+      md5: 447d3a6f1da8a3a9ad3e9f4b03af51f2
+      size: 11975
+    params:
+      params.yaml:
+        hobby_learning.test_size: 0.2
+        seed: 42
+    outs:
+    - path: models/hobby_learning/challenger_metadata.json
+      hash: md5
+      md5: dc7b2643a89a93f98314b91567674377
+      size: 946
+    - path: models/hobby_learning/challenger_model.joblib
+      hash: md5
+      md5: 5809a25df3bcf219a3756be24857cba2
+      size: 448809

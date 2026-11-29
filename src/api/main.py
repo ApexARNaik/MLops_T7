@@ -17,20 +17,22 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from src.answer_feedback import predict as feedback
 from src.common.schemas import ApproveRequest, FeedbackRequest, HobbyFeedbackRequest, HobbyRequest, RollbackRequest
 from src.hobby_learning import predict as hobby
-from src.monitoring.drift import load_monitoring_thresholds
 from src.monitoring.feedback_store import (
+    DuplicateFeedbackError,
     evaluate_retraining_triggers,
     load_feedback_history,
     record_feature_a_feedback,
     record_feature_b_feedback,
+    register_issued_assessment,
+    register_issued_prediction,
 )
-from src.monitoring.governance import (
+from src.monitoring.governance_store import (
     load_audit_trail,
     load_governance_manifest,
     rollback_model_version,
 )
 from src.monitoring.metrics import METRICS
-from src.monitoring.replay import check_feature_b_monitoring_readiness
+from src.monitoring.thresholds import check_feature_b_monitoring_readiness, load_monitoring_thresholds
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = REPO_ROOT / "models"
@@ -364,6 +366,7 @@ def models(request: Request) -> dict[str, Any]:
 @app.post("/api/v1/hobby-learning/recommend", tags=["hobby learning"])
 def recommend(request: Request, payload: HobbyRequest) -> dict[str, Any]:
     METRICS.observe_prediction("learning")
+    register_issued_prediction(_request_id(request))
     return _call_predictor(
         request,
         hobby,
@@ -376,6 +379,7 @@ def recommend(request: Request, payload: HobbyRequest) -> dict[str, Any]:
 @app.post("/api/v1/answer-feedback/evaluate", tags=["answer feedback"])
 def evaluate(request: Request, payload: FeedbackRequest) -> dict[str, Any]:
     METRICS.observe_prediction("answer")
+    register_issued_assessment(payload.assessment_id)
     response = _call_predictor(
         request,
         feedback,
@@ -397,22 +401,26 @@ def approve(request: Request, payload: ApproveRequest) -> dict[str, Any]:
     METRICS.observe_teacher_approval()
     METRICS.observe_feedback("B")
     metadata = _load_metadata("answer")
-    fb_record = record_feature_b_feedback(
-        request_id=_request_id(request),
-        assessment_id=payload.assessment_id,
-        qid=payload.qid,
-        estimated_mark=payload.estimated_mark,
-        approved_mark=payload.approved_mark,
-        max_mark=payload.max_mark,
-        model_name=metadata["model_name"],
-        model_version=metadata["model_version"],
-    )
+    try:
+        fb_record = record_feature_b_feedback(
+            request_id=_request_id(request),
+            assessment_id=payload.assessment_id,
+            qid=payload.qid,
+            estimated_mark=payload.estimated_mark,
+            approved_mark=payload.approved_mark,
+            max_mark=payload.max_mark,
+            model_name=metadata["model_name"],
+            model_version=metadata["model_version"],
+        )
+    except DuplicateFeedbackError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     log.info(
-        "request_id=%s model=%s version=%s teacher_approval=true record_id=%s",
+        "request_id=%s model=%s version=%s teacher_approval=true record_id=%s verified=%s",
         _request_id(request),
         metadata["model_name"],
         metadata["model_version"],
         fb_record["record_id"],
+        fb_record["verified_label"],
     )
     return {
         "request_id": _request_id(request),
@@ -422,6 +430,8 @@ def approve(request: Request, payload: ApproveRequest) -> dict[str, Any]:
         "estimated_mark": payload.estimated_mark,
         "approved_mark": payload.approved_mark,
         "max_mark": payload.max_mark,
+        "provenance_verified": fb_record["provenance_verified"],
+        "verified_label": fb_record["verified_label"],
         "status": "teacher_approved",
         "model_name": metadata["model_name"],
         "model_version": metadata["model_version"],
@@ -432,28 +442,34 @@ def approve(request: Request, payload: ApproveRequest) -> dict[str, Any]:
 def hobby_feedback(request: Request, payload: HobbyFeedbackRequest) -> dict[str, Any]:
     METRICS.observe_feedback("A")
     metadata = _load_metadata("learning")
-    fb_record = record_feature_a_feedback(
-        request_id=_request_id(request),
-        prediction_request_id=payload.prediction_request_id,
-        learner_id=payload.learner_id,
-        target_problem_id=payload.target_problem_id,
-        predicted_probability=payload.predicted_probability,
-        actual_correct=payload.actual_correct,
-        model_name=metadata["model_name"],
-        model_version=metadata["model_version"],
-    )
+    try:
+        fb_record = record_feature_a_feedback(
+            request_id=_request_id(request),
+            prediction_request_id=payload.prediction_request_id,
+            learner_id=payload.learner_id,
+            target_problem_id=payload.target_problem_id,
+            predicted_probability=payload.predicted_probability,
+            actual_correct=payload.actual_correct,
+            model_name=metadata["model_name"],
+            model_version=metadata["model_version"],
+        )
+    except DuplicateFeedbackError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     log.info(
-        "request_id=%s model=%s version=%s verified_feedback=true record_id=%s",
+        "request_id=%s model=%s version=%s verified_feedback=%s record_id=%s",
         _request_id(request),
         metadata["model_name"],
         metadata["model_version"],
+        fb_record["verified_label"],
         fb_record["record_id"],
     )
     return {
         "request_id": _request_id(request),
         "record_id": fb_record["record_id"],
         "learner_hash": fb_record["learner_hash"],
-        "status": "verified_feedback_recorded",
+        "provenance_verified": fb_record["provenance_verified"],
+        "verified_label": fb_record["verified_label"],
+        "status": "verified_feedback_recorded" if fb_record["verified_label"] else "unverified_feedback_recorded",
         "model_name": metadata["model_name"],
         "model_version": metadata["model_version"],
     }
@@ -504,12 +520,12 @@ def monitoring_summary(request: Request) -> dict[str, Any]:
         "retraining_triggers": {
             "feature_a": evaluate_retraining_triggers(
                 feature="A",
-                verified_feedback_count=fb_summary["feature_a_count"],
+                verified_feedback_count=fb_summary["verified_feature_a_count"],
             ),
             "feature_b": evaluate_retraining_triggers(
                 feature="B",
                 ocr_healthy=fb_ready["ocr_dataset_present"],
-                verified_feedback_count=fb_summary["feature_b_count"],
+                verified_feedback_count=fb_summary["verified_feature_b_count"],
             ),
         },
         "governance": {
@@ -598,11 +614,11 @@ def monitoring_retraining_triggers(request: Request) -> dict[str, Any]:
     _require_monitoring_access(request)
     fb_summary = load_feedback_history(limit=10)
     fb_ready = check_feature_b_monitoring_readiness()
-    trig_a = evaluate_retraining_triggers(feature="A", verified_feedback_count=fb_summary["feature_a_count"])
+    trig_a = evaluate_retraining_triggers(feature="A", verified_feedback_count=fb_summary["verified_feature_a_count"])
     trig_b = evaluate_retraining_triggers(
         feature="B",
         ocr_healthy=fb_ready["ocr_dataset_present"],
-        verified_feedback_count=fb_summary["feature_b_count"],
+        verified_feedback_count=fb_summary["verified_feature_b_count"],
     )
     METRICS.observe_retraining_trigger(trig_a["decision"])
     return {
@@ -625,9 +641,15 @@ def monitoring_governance(request: Request) -> dict[str, Any]:
     }
 
 
+def _require_admin_access(request: Request) -> None:
+    expected_key = os.getenv("MONITORING_API_KEY", "").strip()
+    if not expected_key or request.headers.get("X-Monitoring-Key", "") != expected_key:
+        raise HTTPException(status_code=403, detail="Admin monitoring key required.")
+
+
 @app.post("/api/v1/monitoring/governance/rollback", tags=["monitoring"])
 def monitoring_governance_rollback(request: Request, payload: RollbackRequest) -> dict[str, Any]:
-    _require_monitoring_access(request)
+    _require_admin_access(request)
     try:
         result = rollback_model_version(
             target_version=payload.target_version,

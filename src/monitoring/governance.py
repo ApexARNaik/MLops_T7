@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-import os
 import subprocess
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -23,10 +21,16 @@ from sklearn.metrics import (
 
 from src.common.params import load_params
 from src.hobby_learning.train import FEATURE_COLUMNS, TARGET_COLUMN
+from src.monitoring.governance_store import (  # noqa: F401
+    append_audit_event,
+    load_audit_trail,
+    load_governance_manifest,
+    rollback_model_version,
+    save_governance_manifest,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_MANIFEST_PATH = REPO_ROOT / "models" / "hobby_learning" / "governance_manifest.json"
-DEFAULT_AUDIT_PATH = REPO_ROOT / "reports" / "phase3" / "governance_audit_trail.jsonl"
+PRODUCTION_ROC_AUC_THRESHOLD = 0.80
 
 
 def _git_commit_short() -> str:
@@ -38,81 +42,6 @@ def _git_commit_short() -> str:
         ).strip()
     except Exception:
         return "unknown"
-
-
-def _manifest_path(path: Path | None = None) -> Path:
-    if path is not None:
-        return path
-    env_p = os.getenv("GOVERNANCE_MANIFEST_PATH", "").strip()
-    return Path(env_p) if env_p else DEFAULT_MANIFEST_PATH
-
-
-def _audit_path(path: Path | None = None) -> Path:
-    if path is not None:
-        return path
-    env_p = os.getenv("GOVERNANCE_AUDIT_PATH", "").strip()
-    return Path(env_p) if env_p else DEFAULT_AUDIT_PATH
-
-
-def append_audit_event(event: dict[str, Any], audit_path: Path | None = None) -> dict[str, Any]:
-    target = _audit_path(audit_path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    entry = {"timestamp": datetime.now(timezone.utc).isoformat(), **event}
-    with target.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry) + "\n")
-    return entry
-
-
-def load_audit_trail(audit_path: Path | None = None, limit: int = 50) -> list[dict[str, Any]]:
-    target = _audit_path(audit_path)
-    if not target.is_file():
-        return []
-    items: list[dict[str, Any]] = []
-    for line in target.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            items.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return items[-limit:]
-
-
-def load_governance_manifest(manifest_path: Path | None = None) -> dict[str, Any]:
-    target = _manifest_path(manifest_path)
-    if target.is_file():
-        return json.loads(target.read_text(encoding="utf-8"))
-    return {
-        "feature_a_serving_champion": {
-            "model_name": "study-assistant-learning-model",
-            "model_version": "1.0.0",
-            "artifact_path": "models/learning_model.joblib",
-            "schema": "MOOCCubeX",
-            "preserved": True,
-        },
-        "feature_a_candidate_active": {
-            "model_name": "LogisticRegression",
-            "model_version": "1.0.0-assistments",
-            "artifact_path": "models/hobby_learning/logistic_regression.joblib",
-        },
-        "previous_approved_versions": [
-            {
-                "model_name": "LogisticRegression",
-                "model_version": "1.0.0-assistments",
-                "artifact_path": "models/hobby_learning/logistic_regression.joblib",
-            }
-        ],
-        "feature_b_status": "DEFERRED_MISSING_OCR_DATA",
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    }
-
-
-def _save_manifest(manifest: dict[str, Any], manifest_path: Path | None = None) -> None:
-    target = _manifest_path(manifest_path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    manifest["updated_at"] = datetime.now(timezone.utc).isoformat()
-    target.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
 def _eval_binary_classifier(model: Any, x_test: pd.DataFrame, y_test: Any) -> dict[str, float]:
@@ -148,7 +77,7 @@ def evaluate_promotion_gates(
         "contract_passed": contract_passed,
         "no_leakage": no_leakage,
         "quality_healthy": quality_healthy,
-        "primary_roc_auc_min_0_65": challenger_metrics["roc_auc"] >= 0.65,
+        "primary_roc_auc_min_0_80": challenger_metrics["roc_auc"] >= PRODUCTION_ROC_AUC_THRESHOLD,
         "primary_f1_min_0_75": challenger_metrics["f1_score"] >= 0.75,
         "non_regression_roc_auc": roc_delta >= -0.005,
         "non_regression_f1": f1_delta >= -0.01,
@@ -160,7 +89,13 @@ def evaluate_promotion_gates(
 
     if not technical_gates_passed:
         decision = "REJECTED"
-        reason = "One or more technical promotion gates failed."
+        if not checks["primary_roc_auc_min_0_80"]:
+            reason = (
+                f"Rejected for production promotion: challenger ROC-AUC {challenger_metrics['roc_auc']} "
+                f"< {PRODUCTION_ROC_AUC_THRESHOLD:.2f} (existing MOOCCubeX production model is 0.875)."
+            )
+        else:
+            reason = "One or more technical promotion gates failed."
     elif reviewer_approved:
         decision = "PROMOTED"
         reason = "All technical gates passed and reviewer approved promotion."
@@ -297,36 +232,3 @@ def compare_feature_a_champion_challenger(
 """
     (out_dir / "model_comparison.md").write_text(md_text, encoding="utf-8")
     return comparison
-
-
-def rollback_model_version(
-    *,
-    target_version: str,
-    reason: str,
-    approver: str,
-    manifest_path: Path | None = None,
-    audit_path: Path | None = None,
-) -> dict[str, Any]:
-    """Roll back active candidate manifest to a previously approved version with audit logging."""
-    manifest = load_governance_manifest(manifest_path)
-    previous = manifest.get("previous_approved_versions", [])
-    match = next((v for v in previous if v.get("model_version") == target_version), None)
-    if match is None:
-        raise ValueError(f"Approved version '{target_version}' not found in rollback history.")
-
-    prev_active = manifest.get("feature_a_candidate_active")
-    manifest["feature_a_candidate_active"] = match
-    _save_manifest(manifest, manifest_path)
-
-    audit_entry = append_audit_event(
-        {
-            "action": "ROLLBACK",
-            "feature": "A",
-            "from_version": (prev_active or {}).get("model_version"),
-            "to_version": target_version,
-            "reason": reason,
-            "approver": approver,
-        },
-        audit_path=audit_path,
-    )
-    return {"manifest": manifest, "audit_entry": audit_entry}

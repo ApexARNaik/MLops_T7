@@ -60,21 +60,40 @@ def run_lifecycle_demo(report_dir: Path | None = None) -> dict[str, Any]:
         }
     )
 
-    # 5. Rollback Drill (demonstrating deterministic rollback to 1.0.0-assistments)
-    manifest = load_governance_manifest()
-    if "previous_approved_versions" not in manifest or not manifest["previous_approved_versions"]:
-        manifest["previous_approved_versions"] = [
+    # 5. Isolated Rollback Drill between two distinct candidate versions (2.0.0-challenger -> 1.0.0-assistments)
+    import tempfile
+
+    from src.monitoring.governance_store import save_governance_manifest
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_manifest = Path(tmp_dir) / "isolated_manifest.json"
+        tmp_audit = Path(tmp_dir) / "isolated_audit.jsonl"
+        isolated_manifest = load_governance_manifest()
+        isolated_manifest["feature_a_candidate_active"] = {
+            "model_name": challenger_meta["model_name"],
+            "model_version": challenger_meta["model_version"],
+            "artifact_path": "models/hobby_learning/challenger_model.joblib",
+        }
+        isolated_manifest["previous_approved_versions"] = [
             {
                 "model_name": "LogisticRegression",
                 "model_version": "1.0.0-assistments",
                 "artifact_path": "models/hobby_learning/logistic_regression.joblib",
-            }
+            },
+            {
+                "model_name": challenger_meta["model_name"],
+                "model_version": challenger_meta["model_version"],
+                "artifact_path": "models/hobby_learning/challenger_model.joblib",
+            },
         ]
-    rollback_res = rollback_model_version(
-        target_version="1.0.0-assistments",
-        reason="Simulated Phase 3 rollback verification drill",
-        approver="phase3-lifecycle-demo",
-    )
+        save_governance_manifest(isolated_manifest, tmp_manifest)
+        rollback_res = rollback_model_version(
+            target_version="1.0.0-assistments",
+            reason="Isolated Phase 3 rollback drill between distinct candidate versions",
+            approver="phase3-lifecycle-demo",
+            manifest_path=tmp_manifest,
+            audit_path=tmp_audit,
+        )
 
     report = {
         "mode": "simulated_end_to_end_lifecycle",
@@ -101,7 +120,7 @@ def run_lifecycle_demo(report_dir: Path | None = None) -> dict[str, Any]:
 4. **Retraining Trigger (Verified Feedback >= 25):** `{verified_trigger["decision"]}` — {verified_trigger["reason"]}
 5. **Challenger Retraining:** Version `{challenger_meta["model_version"]}`, MLflow Run `{challenger_meta["mlflow_run_id"]}`, ROC-AUC `{challenger_meta["metrics"]["roc_auc"]}`, F1 `{challenger_meta["metrics"]["f1_score"]}`
 6. **Champion vs Challenger Gate:** `{gate_decision}` — {comparison["promotion_gates"]["reason"]}
-7. **Rollback Drill:** Restored `{rollback_res["audit_entry"]["to_version"]}` (`action={rollback_res["audit_entry"]["action"]}`, approver=`{rollback_res["audit_entry"]["approver"]}`)
+7. **Isolated Rollback Drill:** Rolled back `{rollback_res["audit_entry"]["from_version"]}` → `{rollback_res["audit_entry"]["to_version"]}` (`action={rollback_res["audit_entry"]["action"]}`, approver=`{rollback_res["audit_entry"]["approver"]}`)
 8. **Production Model (`models/learning_model.joblib`):** Preserved untouched.
 """
     (out_dir / "lifecycle_demo_report.md").write_text(md, encoding="utf-8")

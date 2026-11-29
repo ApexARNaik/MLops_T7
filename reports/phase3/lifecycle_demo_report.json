@@ -26,7 +26,7 @@
   },
   "step_5_challenger": {
     "model_version": "2.0.0-challenger",
-    "mlflow_run_id": "612730be370845a282c508a4f9600af0",
+    "mlflow_run_id": "5b9ebab758e846c4aedef75a931cbbff",
     "metrics": {
       "accuracy": 0.71056,
       "precision": 0.724251,
@@ -37,9 +37,9 @@
     }
   },
   "step_6_comparison_gate": {
-    "decision": "HOLD_PENDING_REVIEW",
-    "eligible_for_promotion": true,
-    "technical_gates_passed": true,
+    "decision": "REJECTED",
+    "eligible_for_promotion": false,
+    "technical_gates_passed": false,
     "roc_auc_delta": -0.002822,
     "f1_delta": -0.000971,
     "checks": {
@@ -47,22 +47,22 @@
       "contract_passed": true,
       "no_leakage": true,
       "quality_healthy": true,
-      "primary_roc_auc_min_0_65": true,
+      "primary_roc_auc_min_0_80": false,
       "primary_f1_min_0_75": true,
       "non_regression_roc_auc": true,
       "non_regression_f1": true,
       "lineage_complete": true,
       "reviewer_approved": false
     },
-    "reason": "All technical gates passed; awaiting explicit reviewer approval (no auto-promotion)."
+    "reason": "Rejected for production promotion: challenger ROC-AUC 0.656146 < 0.80 (existing MOOCCubeX production model is 0.875)."
   },
   "step_7_rollback_drill": {
-    "timestamp": "2026-11-29T07:43:36.454711+00:00",
+    "timestamp": "2026-11-29T08:00:06.496201+00:00",
     "action": "ROLLBACK",
     "feature": "A",
-    "from_version": "1.0.0-assistments",
+    "from_version": "2.0.0-challenger",
     "to_version": "1.0.0-assistments",
-    "reason": "Simulated Phase 3 rollback verification drill",
+    "reason": "Isolated Phase 3 rollback drill between distinct candidate versions",
     "approver": "phase3-lifecycle-demo"
   },
   "production_model_preserved": true

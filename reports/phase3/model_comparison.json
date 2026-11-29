@@ -2,7 +2,7 @@
   "feature": "A",
   "evaluation_split": "chronological_order_id_test_size_0.2",
   "n_test_samples": 69372,
-  "git_commit": "5082b18",
+  "git_commit": "e253e7c",
   "data_version": "data/hobby_learning.dvc",
   "champion": {
     "model_name": "LogisticRegression",
@@ -20,7 +20,7 @@
   "challenger": {
     "model_name": "study-assistant-learning-challenger",
     "model_version": "2.0.0-challenger",
-    "mlflow_run_id": "612730be370845a282c508a4f9600af0",
+    "mlflow_run_id": "5b9ebab758e846c4aedef75a931cbbff",
     "artifact_path": "models/hobby_learning/challenger_model.joblib",
     "metrics": {
       "accuracy": 0.71056,
@@ -32,9 +32,9 @@
     }
   },
   "promotion_gates": {
-    "decision": "HOLD_PENDING_REVIEW",
-    "eligible_for_promotion": true,
-    "technical_gates_passed": true,
+    "decision": "REJECTED",
+    "eligible_for_promotion": false,
+    "technical_gates_passed": false,
     "roc_auc_delta": -0.002822,
     "f1_delta": -0.000971,
     "checks": {
@@ -42,14 +42,14 @@
       "contract_passed": true,
       "no_leakage": true,
       "quality_healthy": true,
-      "primary_roc_auc_min_0_65": true,
+      "primary_roc_auc_min_0_80": false,
       "primary_f1_min_0_75": true,
       "non_regression_roc_auc": true,
       "non_regression_f1": true,
       "lineage_complete": true,
       "reviewer_approved": false
     },
-    "reason": "All technical gates passed; awaiting explicit reviewer approval (no auto-promotion)."
+    "reason": "Rejected for production promotion: challenger ROC-AUC 0.656146 < 0.80 (existing MOOCCubeX production model is 0.875)."
   },
   "feature_b": {
     "champion_version": "1.0.0",

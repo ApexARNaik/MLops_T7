@@ -12,6 +12,7 @@ def client(tmp_path, monkeypatch):
     model_dir = tmp_path / "models"
     model_dir.mkdir()
     monkeypatch.setattr(api, "MODEL_DIR", model_dir)
+    monkeypatch.setenv("FEEDBACK_HISTORY_PATH", str(tmp_path / "feedback_history.jsonl"))
     return TestClient(api.app)
 
 

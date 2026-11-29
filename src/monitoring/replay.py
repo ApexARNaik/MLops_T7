@@ -19,9 +19,9 @@ from src.monitoring.drift import (
 )
 from src.monitoring.schemas import (
     FEATURE_A_CANDIDATE_SCHEMA,
-    FEATURE_B_SCHEMA,
     validate_dataframe_quality,
 )
+from src.monitoring.thresholds import check_feature_b_monitoring_readiness  # noqa: F401
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -126,18 +126,6 @@ def _log_replay_to_mlflow(report: dict[str, Any], out_dir: Path) -> None:
             mlflow.log_artifact(str(out_dir / "feature_a_replay_report.html"))
     except Exception as exc:
         print(f"MLflow monitoring logging note: {exc}")
-
-
-def check_feature_b_monitoring_readiness() -> dict[str, Any]:
-    """Validate Feature B monitoring schema/rubric readiness; defer missing-data replay."""
-    rubric_path = REPO_ROOT / "data" / "answer_feedback" / "processed" / "rubric.json"
-    ocr_path = REPO_ROOT / "data" / "answer_feedback" / "interim" / "answers_ocr.csv"
-    return {
-        "schema_name": FEATURE_B_SCHEMA.name,
-        "rubric_present": rubric_path.is_file(),
-        "ocr_dataset_present": ocr_path.is_file(),
-        "status": "READY" if ocr_path.is_file() else "DEFERRED_MISSING_OCR_DATA",
-    }
 
 
 def main() -> int:
