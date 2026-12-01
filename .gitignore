@@ -7,6 +7,15 @@ __pycache__/
 .env.*
 !.env.example
 *.db
+*.sqlite
+*.sqlite3
+studysphere.db
+.env.local
+
+# StudySphere private local state
+data/uploads/
+data/processed/
+data/vectors/
 mlruns/
 mlruns_B/
 mlartifacts/

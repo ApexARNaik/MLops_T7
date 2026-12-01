@@ -1,95 +1,61 @@
 import { integrations } from '../config/integrations.js';
 
 const API_BASE = String(integrations.api.baseUrl || '').replace(/\/$/, '');
+const AUTH_KEY = 'studysphere-access-token';
 
 export class ApiError extends Error {
-  constructor(message, status = 0, detail = null) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.detail = detail;
-  }
+  constructor(message, status = 0, detail = null) { super(message); this.name = 'ApiError'; this.status = status; this.detail = detail; }
+}
+
+function authHeaders() {
+  const token = window.localStorage.getItem(AUTH_KEY);
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function request(path, options = {}) {
-  if (!integrations.api.enabled || !API_BASE) {
-    throw new ApiError('Backend API is not configured.');
-  }
+  if (!integrations.api.enabled || !API_BASE) throw new ApiError('Backend API is not configured.');
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), options.timeout || 15000);
   try {
-    const response = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      signal: controller.signal,
-      headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) },
-    });
+    const response = await fetch(`${API_BASE}${path}`, { ...options, signal: controller.signal, headers: { Accept: 'application/json', ...authHeaders(), ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
     const contentType = response.headers.get('content-type') || '';
     const data = contentType.includes('json') ? await response.json() : await response.text();
-    if (!response.ok) {
-      const detail = data?.detail || data;
-      throw new ApiError(typeof detail === 'string' ? detail : `Request failed (${response.status})`, response.status, detail);
-    }
+    if (!response.ok) { const detail = data?.detail || data; throw new ApiError(typeof detail === 'string' ? detail : `Request failed (${response.status})`, response.status, detail); }
     return data;
   } catch (error) {
     if (error.name === 'AbortError') throw new ApiError('The request timed out. Please try again.');
     if (error instanceof ApiError) throw error;
     throw new ApiError('The backend is unavailable. Start the FastAPI server and try again.');
-  } finally {
-    window.clearTimeout(timeout);
-  }
+  } finally { window.clearTimeout(timeout); }
 }
 
 const json = (path, body, options = {}) => request(path, { ...options, method: 'POST', body: JSON.stringify(body) });
+const patch = (path, body) => request(path, { method: 'PATCH', body: JSON.stringify(body) });
 
-export const systemService = {
-  health: () => request('/health'),
-  readiness: () => request('/ready'),
-  models: () => request('/api/v1/models'),
-  metrics: (key = '') => request('/api/v1/monitoring/system', { headers: key ? { 'X-Monitoring-Key': key } : {} }),
+function uploadFile(path, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest(); xhr.open('POST', `${API_BASE}${path}`); xhr.setRequestHeader('Accept', 'application/json');
+    const token = window.localStorage.getItem(AUTH_KEY); if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (event) => { if (event.lengthComputable && onProgress) onProgress(event.loaded / event.total); };
+    xhr.onload = () => { let data = {}; try { data = JSON.parse(xhr.responseText); } catch { /* error below */ } if (xhr.status >= 200 && xhr.status < 300) resolve(data); else reject(new ApiError(data.detail || `Upload failed (${xhr.status})`, xhr.status, data.detail)); };
+    xhr.onerror = () => reject(new ApiError('The upload failed because the backend is unavailable.'));
+    const form = new FormData(); form.append('file', file); xhr.send(form);
+  });
+}
+
+export const authService = {
+  register: async (payload) => { const data = await json('/api/v1/auth/register', payload); window.localStorage.setItem(AUTH_KEY, data.access_token); return data; },
+  login: async (payload) => { const data = await json('/api/v1/auth/login', payload); window.localStorage.setItem(AUTH_KEY, data.access_token); return data; },
+  logout: () => window.localStorage.removeItem(AUTH_KEY),
 };
-
-export const assistantService = {
-  // TODO: add a FastAPI assistant contract (question, source mode, files, citations, profile).
-  chat: async () => { throw new ApiError('Assistant API is not configured yet.'); },
-};
-
-export const quizService = {
-  // TODO: add a backend quiz generation and submission contract.
-  generate: async () => { throw new ApiError('Quiz generation API is not configured yet.'); },
-};
-
-export const summaryService = {
-  // TODO: add multipart document summary endpoint when the backend contract is available.
-  generate: async () => { throw new ApiError('Summary API is not configured yet.'); },
-};
-
-export const studyPlanService = {
-  // TODO: add persisted plan generation and task mutation endpoints.
-  generate: async () => { throw new ApiError('Study plan API is not configured yet.'); },
-};
-
-export const profileService = {
-  // TODO: add user-scoped learning profile endpoints. Browser storage is not used as a persistence substitute.
-  get: async () => { throw new ApiError('Learning profile API is not configured yet.'); },
-};
-
-export const libraryService = {
-  // TODO: add authenticated library/document CRUD endpoints.
-  list: async () => { throw new ApiError('Study library API is not configured yet.'); },
-};
-
-export const evaluationService = {
-  evaluate: (payload) => json('/api/v1/answer-feedback/evaluate', payload),
-  approve: (payload) => json('/api/v1/answer-feedback/approve', payload),
-};
-
-export const hobbyService = {
-  recommend: (payload) => json('/api/v1/hobby-learning/recommend', payload),
-};
-
-export const monitoringService = {
-  summary: (key = '') => request('/api/v1/monitoring/summary', { headers: key ? { 'X-Monitoring-Key': key } : {} }),
-  alerts: (key = '') => request('/api/v1/monitoring/alerts', { headers: key ? { 'X-Monitoring-Key': key } : {} }),
-};
-
+export const systemService = { health: () => request('/health'), readiness: () => request('/ready'), models: () => request('/api/v1/models'), metrics: (key = '') => request('/api/v1/monitoring/system', { headers: key ? { 'X-Monitoring-Key': key } : {} }), integrations: () => request('/api/v1/integrations/status') };
+export const assistantService = { chat: (payload) => json('/api/v1/assistant/chat', payload), conversations: () => request('/api/v1/assistant/conversations'), conversation: (id) => request(`/api/v1/assistant/conversations/${id}`), deleteConversation: (id) => request(`/api/v1/assistant/conversations/${id}`, { method: 'DELETE' }), newConversation: () => json('/api/v1/assistant/new-conversation', {}) };
+export const quizService = { generate: (payload) => json('/api/v1/quizzes/generate', payload), list: () => request('/api/v1/quizzes'), get: (id) => request(`/api/v1/quizzes/${id}`), submit: (id, payload) => json(`/api/v1/quizzes/${id}/submit`, payload), results: (id) => request(`/api/v1/quizzes/${id}/results`) };
+export const summaryService = { generate: (payload) => json('/api/v1/summaries/generate', payload), list: () => request('/api/v1/summaries'), get: (id) => request(`/api/v1/summaries/${id}`) };
+export const studyPlanService = { generate: (payload) => json('/api/v1/study-plans/generate', payload), list: () => request('/api/v1/study-plans'), get: (id) => request(`/api/v1/study-plans/${id}`), update: (id, payload) => patch(`/api/v1/study-plans/${id}`, payload), progress: (id, payload) => json(`/api/v1/study-plans/${id}/progress`, payload) };
+export const profileService = { get: () => request('/api/v1/learning-profile'), update: (payload) => patch('/api/v1/learning-profile', payload), feedback: (payload) => json('/api/v1/learning-profile/feedback', payload), history: () => request('/api/v1/learning-profile/history'), clearMemory: () => request('/api/v1/learning-profile/memory', { method: 'DELETE' }) };
+export const libraryService = { list: () => request('/api/v1/materials'), get: (id) => request(`/api/v1/materials/${id}`), remove: (id) => request(`/api/v1/materials/${id}`, { method: 'DELETE' }), reprocess: (id) => json(`/api/v1/materials/${id}/reprocess`, {}), upload: (file, onProgress) => uploadFile('/api/v1/materials/upload', file, onProgress) };
+export const evaluationService = { evaluate: (payload) => json('/api/v1/answer-feedback/evaluate', payload), approve: (payload) => json('/api/v1/answer-feedback/approve', payload) };
+export const hobbyService = { recommend: (payload) => json('/api/v1/hobby-learning/recommend', payload) };
+export const monitoringService = { summary: (key = '') => request('/api/v1/monitoring/summary', { headers: key ? { 'X-Monitoring-Key': key } : {} }), alerts: (key = '') => request('/api/v1/monitoring/alerts', { headers: key ? { 'X-Monitoring-Key': key } : {} }) };
 export { API_BASE };

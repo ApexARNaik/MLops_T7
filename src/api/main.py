@@ -14,6 +14,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
+from backend.config.integrations import settings
+from backend.db import init_db
+from backend.routes import router as study_router
+from backend.routes_learning import router as learning_router
+
 from src.answer_feedback import predict as feedback
 from src.common.schemas import ApproveRequest, FeedbackRequest, HobbyFeedbackRequest, HobbyRequest, RollbackRequest
 from src.hobby_learning import predict as hobby
@@ -68,11 +73,17 @@ allowed_origins = [origin.strip() for origin in re.split(r"[,;\s]+", raw_allowed
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=list(settings.allowed_origins),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+# StudySphere persistence and authenticated application APIs. Existing model,
+# answer-feedback, and monitoring routes below remain unchanged.
+init_db()
+app.include_router(study_router)
+app.include_router(learning_router)
 
 
 def _request_id(request: Request) -> str:
