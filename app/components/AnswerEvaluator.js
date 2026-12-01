@@ -1,3 +1,5 @@
+import { integrations } from '../config/integrations.js';
+
 /**
  * Answer Feedback & Scoring UI Component
  * Implements question selection, OCR confidence tuning, evaluation breakdown, and teacher handoff.
@@ -5,7 +7,7 @@
 export class AnswerEvaluatorComponent {
   constructor(containerId, options = {}) {
     this.container = document.getElementById(containerId);
-    this.apiBaseUrl = options.apiBaseUrl || 'http://127.0.0.1:8000';
+    this.apiBaseUrl = options.apiBaseUrl || integrations.api.baseUrl;
     this.onSendToReview = options.onSendToReview || null;
 
     this.sampleQuestions = {

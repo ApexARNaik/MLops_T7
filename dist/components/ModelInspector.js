@@ -1,3 +1,5 @@
+import { integrations } from '../config/integrations.js';
+
 /**
  * Model Inspector & Diagnostics UI Component
  * Queries `/api/v1/models` and `/ready` to visualize metadata, 5-fold cross-validation metrics, and lineage.
@@ -5,7 +7,7 @@
 export class ModelInspectorComponent {
   constructor(containerId, options = {}) {
     this.container = document.getElementById(containerId);
-    this.apiBaseUrl = options.apiBaseUrl || 'http://127.0.0.1:8000';
+    this.apiBaseUrl = options.apiBaseUrl || integrations.api.baseUrl;
   }
 
   render() {

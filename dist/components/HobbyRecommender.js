@@ -1,3 +1,5 @@
+import { integrations } from '../config/integrations.js';
+
 /**
  * Hobby-Based Learning Recommender UI Component
  * Provides interactive query form and response visualization for `/api/v1/hobby-learning/recommend`.
@@ -5,7 +7,7 @@
 export class HobbyRecommenderComponent {
   constructor(containerId, options = {}) {
     this.container = document.getElementById(containerId);
-    this.apiBaseUrl = options.apiBaseUrl || 'http://127.0.0.1:8000';
+    this.apiBaseUrl = options.apiBaseUrl || integrations.api.baseUrl;
     this.state = { loading: false, result: null, error: null };
   }
 

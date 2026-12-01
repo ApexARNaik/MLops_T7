@@ -1,3 +1,5 @@
+import { integrations } from '../config/integrations.js';
+
 /**
  * Header & System Status Component
  * Displays application branding, API readiness indicator, and current request tracking ID.
@@ -5,7 +7,7 @@
 export class HeaderComponent {
   constructor(containerId, options = {}) {
     this.container = document.getElementById(containerId);
-    this.apiBaseUrl = options.apiBaseUrl || 'http://127.0.0.1:8000';
+    this.apiBaseUrl = options.apiBaseUrl || integrations.api.baseUrl;
     this.status = { ready: false, text: 'Connecting...', models: [] };
   }
 

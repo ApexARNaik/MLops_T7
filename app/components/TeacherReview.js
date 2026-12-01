@@ -1,3 +1,5 @@
+import { integrations } from '../config/integrations.js';
+
 /**
  * Teacher Approval & Grade Override UI Component
  * Implements `/api/v1/answer-feedback/approve` with human-in-the-loop governance.
@@ -5,7 +7,7 @@
 export class TeacherReviewComponent {
   constructor(containerId, options = {}) {
     this.container = document.getElementById(containerId);
-    this.apiBaseUrl = options.apiBaseUrl || 'http://127.0.0.1:8000';
+    this.apiBaseUrl = options.apiBaseUrl || integrations.api.baseUrl;
     this.currentData = {
       assessment_id: 'exam-session-001',
       qid: 'Q21',

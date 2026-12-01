@@ -1,3 +1,5 @@
+import { integrations } from '../config/integrations.js';
+
 /**
  * Phase 3 Monitoring Dashboard Component
  * Fetches `/api/v1/monitoring/summary` and `/api/v1/monitoring/alerts`.
@@ -7,7 +9,7 @@
 export class MonitoringDashboardComponent {
   constructor(containerId, options = {}) {
     this.container = document.getElementById(containerId);
-    this.apiBaseUrl = options.apiBaseUrl || 'http://127.0.0.1:8000';
+    this.apiBaseUrl = options.apiBaseUrl || integrations.api.baseUrl;
     this.monitoringKey = '';
   }
 
