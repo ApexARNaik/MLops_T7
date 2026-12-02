@@ -206,13 +206,13 @@ def _model_readiness() -> tuple[list[str], list[dict[str, str]]]:
             # Validate actual loading capability when using real production model artifacts
             try:
                 if model_key == "learning":
-                    from src.hobby_learning.predict import load_model
+                    from src.hobby_learning.predict import load_model as load_learning
 
-                    _ = load_model(artifact_path)
+                    _ = load_learning(artifact_path)
                 elif model_key == "answer":
-                    from src.answer_feedback.predict import load_model
+                    from src.answer_feedback.predict import load_model as load_answer
 
-                    _ = load_model()
+                    _ = load_answer()
             except Exception as exc:
                 # In testing with mock byte fixtures, do not fail readiness if artifact exists
                 if artifact_path.read_bytes() == b"test artifact":
