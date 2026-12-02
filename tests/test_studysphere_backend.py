@@ -1,5 +1,7 @@
 import json
+import sys
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,6 +34,42 @@ def test_register_login_and_profile_persist():
         assert listed.status_code == 200
 
 
+def test_groq_chat_extracts_visible_content_and_uses_configured_budget(monkeypatch):
+    calls = []
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="Generated answer"))])
+
+    class FakeGroq:
+        def __init__(self, api_key):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setitem(sys.modules, "groq", SimpleNamespace(Groq=FakeGroq))
+    monkeypatch.setattr(groq, "settings", replace(groq.settings, groq_api_key="test-key", groq_model="openai/gpt-oss-120b", groq_max_completion_tokens=4096))
+
+    assert groq.chat([{"role": "user", "content": "Hello"}]) == "Generated answer"
+    assert calls[0]["model"] == "openai/gpt-oss-120b"
+    assert calls[0]["max_completion_tokens"] == 4096
+
+
+def test_groq_chat_rejects_empty_visible_content(monkeypatch):
+    class FakeCompletions:
+        def create(self, **kwargs):
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="  "))])
+
+    class FakeGroq:
+        def __init__(self, api_key):
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setitem(sys.modules, "groq", SimpleNamespace(Groq=FakeGroq))
+    monkeypatch.setattr(groq, "settings", replace(groq.settings, groq_api_key="test-key"))
+
+    with pytest.raises(groq.ProviderResponseError, match="empty response"):
+        groq.chat([{"role": "user", "content": "Hello"}])
+
+
 def test_missing_groq_is_honest(monkeypatch):
     monkeypatch.setattr(groq, "settings", replace(groq.settings, groq_api_key=""))
     with TestClient(api.app) as client:
@@ -51,3 +89,36 @@ def test_material_upload_is_owned_and_persisted(tmp_path):
         assert uploaded.json()["processing_status"] == "Ready"
         materials = client.get("/api/v1/materials", headers=headers)
         assert materials.json()["materials"][0]["filename"] == "notes.txt"
+
+
+def test_general_question_uses_groq_without_material_retrieval(monkeypatch):
+    generated = []
+
+    def fake_chat(messages):
+        generated.append(messages)
+        return "Hello! How can I help today?"
+
+    monkeypatch.setattr("backend.routes.groq.chat", fake_chat)
+    monkeypatch.setattr("backend.routes.search_materials", lambda *args, **kwargs: pytest.fail("general chat should not retrieve materials"))
+    with TestClient(api.app) as client:
+        response = client.post("/api/v1/auth/register", json={"username": "dana", "email": "dana@example.com", "password": "password-123"})
+        headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+        answer = client.post("/api/v1/assistant/chat", headers=headers, json={"message": "Hey"})
+
+    assert answer.status_code == 200
+    assert answer.json()["message"]["content"] == "Hello! How can I help today?"
+    assert generated
+    assert "general knowledge" in generated[0][0]["content"]
+
+
+def test_explicit_material_question_keeps_grounding(monkeypatch):
+    monkeypatch.setattr("backend.routes.search_materials", lambda *args, **kwargs: [{"material_id": 1, "filename": "notes.txt", "text": "Uploaded notes evidence", "score": 1.0}])
+    monkeypatch.setattr("backend.routes.groq.chat", lambda messages: "Grounded answer")
+    with TestClient(api.app) as client:
+        response = client.post("/api/v1/auth/register", json={"username": "erin", "email": "erin@example.com", "password": "password-123"})
+        headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+        answer = client.post("/api/v1/assistant/chat", headers=headers, json={"message": "Summarise my uploaded notes"})
+
+    assert answer.status_code == 200
+    assert answer.json()["message"]["content"] == "Grounded answer"
+    assert answer.json()["material_sources"][0]["text"] == "Uploaded notes evidence"

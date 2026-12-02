@@ -78,6 +78,7 @@ def test_verified_performance_and_feature_b_readiness():
 
 
 def test_monitoring_api_endpoints_and_prometheus(monkeypatch):
+    monkeypatch.setenv("MONITORING_API_KEY", "")
     from fastapi.testclient import TestClient
 
     from src.api.main import app
@@ -150,6 +151,7 @@ def test_calibrated_thresholds_and_privacy_safe_logging(caplog, monkeypatch, tmp
 
 
 def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
+    monkeypatch.setenv("MONITORING_API_KEY", "")
     from fastapi.testclient import TestClient
 
     from src.api.main import app
@@ -190,9 +192,10 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
             "target_problem_id": "P_1",
         },
     )
+    assert r_rec.status_code == 422
     issued_req_id = r_rec.json()["request_id"]
 
-    # Unverified provenance (arbitrary request_id)
+    # A failed prediction must not be treated as an issued prediction.
     r_unver = client.post(
         "/api/v1/hobby-learning/feedback",
         json={
@@ -206,11 +209,37 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
     assert r_unver.status_code == 200
     assert r_unver.json()["verified_label"] is False
 
-    # Verified provenance (issued by /recommend)
-    r_fb = client.post(
+    # Failed /recommend request is not valid provenance.
+    r_failed_fb = client.post(
         "/api/v1/hobby-learning/feedback",
         json={
             "prediction_request_id": issued_req_id,
+            "learner_id": "learner-42",
+            "target_problem_id": "prob-failed",
+            "predicted_probability": 0.75,
+            "actual_correct": 1,
+        },
+    )
+    assert r_failed_fb.status_code == 200
+    assert r_failed_fb.json()["verified_label"] is False
+
+    # Verified provenance (issued by /recommend)
+    r_success = client.post(
+        "/api/v1/hobby-learning/recommend",
+        json={
+            "learner_id": "learner-42",
+            "subject": "Mathematics",
+            "topic": "ratios",
+            "hobby": "Music",
+            "target_problem_id": "P_1",
+        },
+    )
+    assert r_success.status_code == 200
+    issued_success_id = r_success.json()["request_id"]
+    r_fb = client.post(
+        "/api/v1/hobby-learning/feedback",
+        json={
+            "prediction_request_id": issued_success_id,
             "learner_id": "learner-42",
             "target_problem_id": "prob-1",
             "predicted_probability": 0.75,
@@ -226,7 +255,7 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
     r_dup = client.post(
         "/api/v1/hobby-learning/feedback",
         json={
-            "prediction_request_id": issued_req_id,
+            "prediction_request_id": issued_success_id,
             "learner_id": "learner-42",
             "target_problem_id": "prob-1",
             "predicted_probability": 0.75,
@@ -237,7 +266,7 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
 
     r_hist = client.get("/api/v1/monitoring/feedback")
     assert r_hist.status_code == 200
-    assert r_hist.json()["feature_a_count"] == 2
+    assert r_hist.json()["feature_a_count"] == 3
     assert r_hist.json()["verified_feature_a_count"] == 1
 
     r_trig = client.get("/api/v1/monitoring/retraining-triggers")
@@ -245,7 +274,7 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
     assert "feature_a" in r_trig.json()
 
     # Rollback fails closed without MONITORING_API_KEY
-    monkeypatch.delenv("MONITORING_API_KEY", raising=False)
+    monkeypatch.setenv("MONITORING_API_KEY", "test-required-key")
     r_rb_denied = client.post(
         "/api/v1/monitoring/governance/rollback",
         json={"target_version": "1.0.0-assistments", "reason": "Test", "approver": "qa"},
@@ -260,6 +289,7 @@ def test_feedback_triggers_governance_and_rollback(monkeypatch, tmp_path):
         audit_path=audit_file,
     )
     assert rb["audit_entry"]["action"] == "ROLLBACK"
+    monkeypatch.setenv("MONITORING_API_KEY", "")
     assert client.get("/api/v1/monitoring/governance").status_code == 200
 
 

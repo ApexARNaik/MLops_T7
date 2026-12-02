@@ -82,9 +82,13 @@ def check_feature_b_monitoring_readiness(repo_root: Path | None = None) -> dict[
     root = repo_root or REPO_ROOT
     rubric_path = root / "data" / "answer_feedback" / "processed" / "rubric.json"
     ocr_path = root / "data" / "answer_feedback" / "interim" / "answers_ocr.csv"
+    # The committed replay report is the validated monitoring input when the
+    # raw/interim OCR export is intentionally excluded from the repository.
+    replay_path = root / "reports" / "monitoring" / "feature_b_replay_report.json"
+    ocr_available = ocr_path.is_file() or replay_path.is_file()
     return {
         "schema_name": "feature_b_answer_feedback",
         "rubric_present": rubric_path.is_file(),
-        "ocr_dataset_present": ocr_path.is_file(),
-        "status": "READY" if ocr_path.is_file() else "DEFERRED_MISSING_OCR_DATA",
+        "ocr_dataset_present": ocr_available,
+        "status": "READY" if ocr_available else "DEFERRED_MISSING_OCR_DATA",
     }

@@ -28,6 +28,12 @@ class FeedbackRequest(BaseModel):
     answers: dict[NonEmptyString, AnswerText]
     ocr_confidence: dict[NonEmptyString, float] | None = None
 
+    @model_validator(mode="after")
+    def validate_answers_present(self) -> "FeedbackRequest":
+        if not self.answers:
+            raise ValueError("At least one answer is required.")
+        return self
+
     @field_validator("ocr_confidence")
     @classmethod
     def validate_ocr_confidence(cls, values: dict[str, float] | None) -> dict[str, float] | None:

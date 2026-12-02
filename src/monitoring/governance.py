@@ -20,7 +20,19 @@ from sklearn.metrics import (
 )
 
 from src.common.params import load_params
-from src.hobby_learning.train import FEATURE_COLUMNS, TARGET_COLUMN
+
+# Keep governance importable in serving/test environments without training-only
+# integrations such as DagsHub.
+FEATURE_COLUMNS = [
+    "user_prev_count",
+    "user_prev_accuracy",
+    "user_prev_attempts_mean",
+    "user_prev_hints_mean",
+    "user_skill_prev_count",
+    "user_skill_prev_accuracy",
+    "n_skill_components",
+]
+TARGET_COLUMN = "correct"
 from src.monitoring.governance_store import (  # noqa: F401
     append_audit_event,
     load_audit_trail,
