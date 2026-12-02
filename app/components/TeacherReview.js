@@ -103,7 +103,7 @@ export class TeacherReviewComponent {
 
     // pre-select approved mark
     const sel = document.getElementById('review_approved_mark');
-    if (sel) sel.value = (this.currentData.approved_mark || 2.0).toFixed(1);
+    if (sel) sel.value = (this.currentData.approved_mark ?? 2.0).toFixed(1);
 
     this.bindEvents();
   }

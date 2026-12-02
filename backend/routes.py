@@ -15,7 +15,7 @@ from backend.auth import CurrentUser, create_token, hash_password, verify_passwo
 from backend.config.integrations import settings
 from backend.db import Conversation, LearningEvent, LearningProfile, Message, Quiz, QuizAttempt, StudyMaterial, StudyPlan, Summary, User, get_db
 from backend.providers import exa, groq
-from backend.providers.groq import ProviderNotConfigured
+from backend.providers.groq import ProviderNotConfigured, ProviderResponseError
 from backend.schemas import ChatRequest, LoginRequest, PlanPatch, PlanProgress, ProfileFeedback, ProfilePatch, QuizGenerateRequest, QuizSubmitRequest, RegisterRequest, StudyPlanGenerateRequest, SummaryGenerateRequest
 from backend.services.documents import DocumentProcessingError
 from backend.services.retrieval import delete_material_index, ingest_material, search_materials
@@ -35,6 +35,33 @@ def _profile(user: User, db: Session) -> LearningProfile:
 
 def _profile_context(profile: LearningProfile) -> str:
     return json.dumps({"style": profile.preferred_explanation_style, "length": profile.preferred_answer_length, "language": profile.preferred_language, "preferences": profile.learning_preferences, "strengths": profile.strengths, "weaknesses": profile.weaknesses}, ensure_ascii=False)
+
+
+_DOCUMENT_REFERENCE_TERMS = (
+    "uploaded",
+    "attached",
+    "my notes",
+    "my material",
+    "my materials",
+    "my document",
+    "my documents",
+    "my file",
+    "my files",
+    "lecture notes",
+    "study material",
+    "study materials",
+    "pdf",
+    "summarise my",
+    "summarize my",
+)
+
+
+def _requires_material_context(message: str, material_ids: list[int]) -> bool:
+    """Return whether the user explicitly asks for an uploaded-material answer."""
+    if material_ids:
+        return True
+    normalized = " ".join(message.lower().split())
+    return any(term in normalized for term in _DOCUMENT_REFERENCE_TERMS)
 
 
 def _owned_material(db: Session, user_id: int, material_id: int) -> StudyMaterial:
@@ -80,7 +107,9 @@ def assistant_chat(payload: ChatRequest, user: CurrentUser, db: Session = Depend
         db.add(conversation)
         db.flush()
     profile = _profile(user, db)
-    material_sources = search_materials(db, user.id, payload.message, payload.material_ids or None)
+    material_request = _requires_material_context(payload.message, payload.material_ids)
+    should_search_materials = payload.source_mode in {"materials", "combined"} and (payload.source_mode == "combined" or material_request)
+    material_sources = search_materials(db, user.id, payload.message, payload.material_ids or None) if should_search_materials else []
     external_sources: list[dict[str, str]] = []
     if payload.source_mode in {"web", "combined"} and (payload.source_mode == "web" or not material_sources):
         try:
@@ -95,16 +124,18 @@ def assistant_chat(payload: ChatRequest, user: CurrentUser, db: Session = Depend
         context_parts.append("Uploaded material evidence:\n" + "\n\n".join(item["text"] for item in material_sources))
     if external_sources:
         context_parts.append("External evidence:\n" + "\n\n".join(item["text"] for item in external_sources if item.get("text")))
-    if payload.source_mode == "materials" and not material_sources:
+    if payload.source_mode == "materials" and material_request and not material_sources:
         answer = "I could not find enough evidence in your uploaded materials to answer that reliably. Upload or select a relevant document, or switch to Web Research."
     else:
         history = [{"role": message.role, "content": message.content} for message in conversation.messages[-10:]]
-        system = "You are StudySphere, a careful educational assistant. Use only the supplied evidence. If evidence is insufficient, say so. Adapt to the learning profile. Do not invent citations."
+        system = "You are StudySphere, an intelligent and approachable AI assistant and personalised learning companion. You help with academic learning, technical problems, general knowledge, career development, creative thinking, everyday questions, and casual conversations. Be conversational, clear, accurate, and useful; adapt explanations to the user's needs. Do not assume every question is academic or force document retrieval for ordinary conversations. Use uploaded-material evidence when the user explicitly asks about their materials, use external evidence when provided, be transparent about uncertainty, and never invent sources or document evidence. When a user asks a simple question, answer directly."
         messages = [{"role": "system", "content": system + "\n" + "\n".join(context_parts)}] + history + [{"role": "user", "content": payload.message}]
         try:
             answer = groq.chat(messages)
         except ProviderNotConfigured as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except ProviderResponseError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=502, detail="AI provider failed to generate a response.") from exc
     db.add(Message(conversation_id=conversation.id, role="user", content=payload.message, sources=[]))

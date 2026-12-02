@@ -11,11 +11,18 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-import dagshub
+try:
+    import dagshub
+except ImportError:
+    dagshub = None
 import joblib
-import mlflow
-import mlflow.sklearn
-from mlflow.models.signature import infer_signature
+try:
+    import mlflow
+    import mlflow.sklearn
+    from mlflow.models.signature import infer_signature
+except ImportError:
+    mlflow = None
+    infer_signature = None
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer

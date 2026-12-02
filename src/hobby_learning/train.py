@@ -10,9 +10,15 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-import dagshub
+try:
+    import dagshub
+except ImportError:  # Training-only integration is optional for serving and tests.
+    dagshub = None
 import joblib
-import mlflow
+try:
+    import mlflow
+except ImportError:  # Training-only integration is optional for serving and tests.
+    mlflow = None
 import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyClassifier
@@ -310,14 +316,26 @@ def train_and_track(
 
     # MLflow Tracking
     print(f"Tracking run in MLflow (URI: {tracking_uri}, Experiment: {experiment_name})...")
-    try:
-        dagshub.init(
-            repo_owner=DAGSHUB_REPO_OWNER,
-            repo_name=DAGSHUB_REPO_NAME,
-            mlflow=True,
-        )
-    except Exception as e:
-        print(f"Note: dagshub.init encountered: {e}. Falling back to mlflow URI directly.")
+    if dagshub is not None:
+        try:
+            dagshub.init(
+                repo_owner=DAGSHUB_REPO_OWNER,
+                repo_name=DAGSHUB_REPO_NAME,
+                mlflow=True,
+            )
+        except Exception as e:
+            print(f"Note: dagshub.init encountered: {e}. Falling back to mlflow URI directly.")
+    else:
+        print("Note: DagsHub is not installed; using the configured MLflow URI directly.")
+
+    if mlflow is None:
+        print("Note: MLflow is not installed; skipping experiment tracking.")
+        return {
+            "metrics": metrics,
+            "model": str(saved_files["model"]),
+            "metadata": metadata,
+            "tracking": "skipped_missing_mlflow",
+        }
 
     mlflow.set_tracking_uri(tracking_uri)
     mlflow.set_experiment(experiment_name)

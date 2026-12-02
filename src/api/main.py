@@ -25,9 +25,11 @@ from src.hobby_learning import predict as hobby
 from src.monitoring.feedback_store import (
     DuplicateFeedbackError,
     evaluate_retraining_triggers,
+    get_evaluation_provenance,
     load_feedback_history,
     record_feature_a_feedback,
     record_feature_b_feedback,
+    register_evaluation_provenance,
     register_issued_assessment,
     register_issued_prediction,
 )
@@ -377,20 +379,20 @@ def models(request: Request) -> dict[str, Any]:
 @app.post("/api/v1/hobby-learning/recommend", tags=["hobby learning"])
 def recommend(request: Request, payload: HobbyRequest) -> dict[str, Any]:
     METRICS.observe_prediction("learning")
-    register_issued_prediction(_request_id(request))
-    return _call_predictor(
+    response = _call_predictor(
         request,
         hobby,
         "recommend",
         "learning",
         payload.model_dump(),
     )
+    register_issued_prediction(_request_id(request))
+    return response
 
 
 @app.post("/api/v1/answer-feedback/evaluate", tags=["answer feedback"])
 def evaluate(request: Request, payload: FeedbackRequest) -> dict[str, Any]:
     METRICS.observe_prediction("answer")
-    register_issued_assessment(payload.assessment_id)
     response = _call_predictor(
         request,
         feedback,
@@ -404,27 +406,44 @@ def evaluate(request: Request, payload: FeedbackRequest) -> dict[str, Any]:
         payload.answers,
         payload.ocr_confidence,
     )
+    register_issued_assessment(payload.assessment_id)
+    for item in response.get("data", {}).get("results", []):
+        if isinstance(item, dict) and item.get("qid"):
+            register_evaluation_provenance(
+                assessment_id=payload.assessment_id,
+                qid=str(item["qid"]),
+                estimated_mark=float(item.get("estimated_mark", 0)),
+                max_mark=float(item.get("max_mark", 2)),
+                model_name=response["model_name"],
+                model_version=response["model_version"],
+            )
     return response
 
 
 @app.post("/api/v1/answer-feedback/approve", tags=["answer feedback"])
 def approve(request: Request, payload: ApproveRequest) -> dict[str, Any]:
-    METRICS.observe_teacher_approval()
-    METRICS.observe_feedback("B")
-    metadata = _load_metadata("answer")
+    provenance = get_evaluation_provenance(payload.assessment_id, payload.qid)
+    if provenance is None:
+        raise HTTPException(status_code=404, detail="No successful evaluation exists for this assessment and question.")
+    if abs(payload.estimated_mark - provenance["estimated_mark"]) > 1e-6 or abs(payload.max_mark - provenance["max_mark"]) > 1e-6:
+        raise HTTPException(status_code=422, detail="The submitted evaluation values do not match the trusted result.")
+    metadata = {"model_name": provenance["model_name"], "model_version": provenance["model_version"]}
     try:
         fb_record = record_feature_b_feedback(
             request_id=_request_id(request),
             assessment_id=payload.assessment_id,
             qid=payload.qid,
-            estimated_mark=payload.estimated_mark,
+            estimated_mark=provenance["estimated_mark"],
             approved_mark=payload.approved_mark,
-            max_mark=payload.max_mark,
+            max_mark=provenance["max_mark"],
             model_name=metadata["model_name"],
             model_version=metadata["model_version"],
+            provenance_verified=True,
         )
     except DuplicateFeedbackError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    METRICS.observe_teacher_approval()
+    METRICS.observe_feedback("B")
     log.info(
         "request_id=%s model=%s version=%s teacher_approval=true record_id=%s verified=%s",
         _request_id(request),
@@ -438,9 +457,9 @@ def approve(request: Request, payload: ApproveRequest) -> dict[str, Any]:
         "record_id": fb_record["record_id"],
         "assessment_id": payload.assessment_id,
         "qid": payload.qid,
-        "estimated_mark": payload.estimated_mark,
-        "approved_mark": payload.approved_mark,
-        "max_mark": payload.max_mark,
+        "estimated_mark": fb_record["estimated_mark"],
+        "approved_mark": fb_record["approved_mark"],
+        "max_mark": fb_record["max_mark"],
         "provenance_verified": fb_record["provenance_verified"],
         "verified_label": fb_record["verified_label"],
         "status": "teacher_approved",
@@ -488,6 +507,9 @@ def hobby_feedback(request: Request, payload: HobbyFeedbackRequest) -> dict[str,
 
 def _require_monitoring_access(request: Request) -> None:
     expected_key = os.getenv("MONITORING_API_KEY", "").strip()
+    # Treat template values as unset; they are documentation placeholders, not credentials.
+    if expected_key.startswith(("PASTE_", "GENERATE_")):
+        expected_key = ""
     if expected_key and request.headers.get("X-Monitoring-Key", "") != expected_key:
         raise HTTPException(status_code=403, detail="Invalid or missing monitoring key.")
 

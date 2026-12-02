@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from backend.auth import CurrentUser
 from backend.db import LearningEvent, Quiz, QuizAttempt, StudyMaterial, StudyPlan, Summary, User, get_db
 from backend.providers import groq
-from backend.providers.groq import ProviderNotConfigured
+from backend.providers.groq import ProviderNotConfigured, ProviderResponseError
 from backend.routes import _owned_material, _profile, _profile_context
 from backend.schemas import PlanPatch, PlanProgress, QuizGenerateRequest, QuizSubmitRequest, StudyPlanGenerateRequest, SummaryGenerateRequest
 from backend.services.retrieval import search_materials
@@ -31,6 +31,8 @@ def _ai_or_503(messages: list[dict[str, str]], purpose: str) -> str:
         return groq.chat(messages, max_tokens=3000)
     except ProviderNotConfigured as exc:
         raise HTTPException(status_code=503, detail=f"{purpose} unavailable: {exc}") from exc
+    except ProviderResponseError as exc:
+        raise HTTPException(status_code=502, detail=f"{purpose} unavailable: {exc}") from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"{purpose} provider failed.") from exc
 

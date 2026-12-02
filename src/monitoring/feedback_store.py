@@ -19,6 +19,7 @@ DEFAULT_FEEDBACK_PATH = REPO_ROOT / "reports" / "phase3" / "feedback_history.jso
 _PROVENANCE_LOCK = Lock()
 _ISSUED_PREDICTION_IDS: set[str] = set()
 _ISSUED_ASSESSMENT_IDS: set[str] = set()
+_EVALUATION_PROVENANCE: dict[tuple[str, str], dict[str, Any]] = {}
 
 
 class DuplicateFeedbackError(ValueError):
@@ -33,6 +34,26 @@ def register_issued_prediction(request_id: str) -> None:
 def register_issued_assessment(assessment_id: str) -> None:
     with _PROVENANCE_LOCK:
         _ISSUED_ASSESSMENT_IDS.add(assessment_id)
+
+
+def register_evaluation_provenance(
+    *, assessment_id: str, qid: str, estimated_mark: float, max_mark: float,
+    model_name: str, model_version: str, user_id: int | None = None,
+) -> None:
+    with _PROVENANCE_LOCK:
+        _EVALUATION_PROVENANCE[(assessment_id, qid)] = {
+            "estimated_mark": round(float(estimated_mark), 4),
+            "max_mark": round(float(max_mark), 4),
+            "model_name": model_name,
+            "model_version": str(model_version),
+            "user_id": user_id,
+        }
+
+
+def get_evaluation_provenance(assessment_id: str, qid: str) -> dict[str, Any] | None:
+    with _PROVENANCE_LOCK:
+        record = _EVALUATION_PROVENANCE.get((assessment_id, qid))
+        return dict(record) if record else None
 
 
 def _feedback_path(path: Path | None = None) -> Path:
@@ -80,35 +101,34 @@ def record_feature_b_feedback(
 ) -> dict[str, Any]:
     """Record privacy-safe teacher approval/override with duplicate and provenance checks."""
     target = _feedback_path(path)
-    existing = _read_records(target)
-    if any(
-        r.get("feature") == "B" and r.get("assessment_id") == assessment_id and r.get("qid") == qid for r in existing
-    ):
-        raise DuplicateFeedbackError(f"Duplicate feedback for assessment '{assessment_id}' question '{qid}'.")
-
     with _PROVENANCE_LOCK:
+        existing = _read_records(target)
+        if any(
+            r.get("feature") == "B" and r.get("assessment_id") == assessment_id and r.get("qid") == qid for r in existing
+        ):
+            raise DuplicateFeedbackError(f"Duplicate feedback for assessment '{assessment_id}' question '{qid}'.")
+
         is_verified = (
             provenance_verified if provenance_verified is not None else (assessment_id in _ISSUED_ASSESSMENT_IDS)
         )
-
-    accepted = abs(float(estimated_mark) - float(approved_mark)) < 1e-6
-    record = {
-        "record_id": f"fb-b-{uuid.uuid4().hex[:12]}",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "feature": "B",
-        "request_id": request_id,
-        "assessment_id": assessment_id,
-        "qid": qid,
-        "estimated_mark": round(float(estimated_mark), 4),
-        "approved_mark": round(float(approved_mark), 4),
-        "max_mark": round(float(max_mark), 4),
-        "accepted": accepted,
-        "provenance_verified": bool(is_verified),
-        "verified_label": bool(is_verified),
-        "model_name": model_name,
-        "model_version": str(model_version),
-    }
-    return _append_record(record, path=target)
+        accepted = abs(float(estimated_mark) - float(approved_mark)) < 1e-6
+        record = {
+            "record_id": f"fb-b-{uuid.uuid4().hex[:12]}",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "feature": "B",
+            "request_id": request_id,
+            "assessment_id": assessment_id,
+            "qid": qid,
+            "estimated_mark": round(float(estimated_mark), 4),
+            "approved_mark": round(float(approved_mark), 4),
+            "max_mark": round(float(max_mark), 4),
+            "accepted": accepted,
+            "provenance_verified": bool(is_verified),
+            "verified_label": bool(is_verified),
+            "model_name": model_name,
+            "model_version": str(model_version),
+        }
+        return _append_record(record, path=target)
 
 
 def record_feature_a_feedback(
