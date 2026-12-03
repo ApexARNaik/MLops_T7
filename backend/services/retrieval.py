@@ -11,7 +11,12 @@ from sqlalchemy.orm import Session
 
 from backend.config.integrations import settings
 from backend.db import StudyMaterial
-from backend.services.documents import extract_text, persist_extracted_text, split_text
+from backend.services.documents import (
+    DocumentProcessingError,
+    extract_text,
+    persist_extracted_text,
+    split_text,
+)
 
 
 def _index_path(user_id: int, material_id: int) -> Path:
@@ -30,6 +35,48 @@ def ingest_material(material_id: int, user_id: int, source_path: str | Path, fil
     index_path = _index_path(user_id, material_id)
     index_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     return extracted_path
+
+
+def load_material_text(db: Session, material: StudyMaterial) -> str:
+    """Load extracted content directly, reprocessing the original when needed."""
+    reference = Path(material.extracted_text_reference) if material.extracted_text_reference else None
+    text = ""
+    if reference and reference.is_file():
+        try:
+            text = reference.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError as exc:
+            raise DocumentProcessingError("The stored extracted text could not be read.") from exc
+
+    if text:
+        if material.processing_status != "Ready":
+            material.processing_status = "Ready"
+            db.commit()
+        return text
+
+    source_path = Path(material.storage_path)
+    if not source_path.is_file():
+        material.processing_status = "Failed"
+        db.commit()
+        raise DocumentProcessingError("Extracted text is unavailable and the original document is missing.")
+
+    material.processing_status = "Processing"
+    db.commit()
+    try:
+        text = extract_text(source_path, material.file_type)
+        reference = persist_extracted_text(material.id, text)
+    except DocumentProcessingError:
+        material.processing_status = "Failed"
+        db.commit()
+        raise
+    except OSError as exc:
+        material.processing_status = "Failed"
+        db.commit()
+        raise DocumentProcessingError("The original document could not be reprocessed.") from exc
+
+    material.extracted_text_reference = str(reference)
+    material.processing_status = "Ready"
+    db.commit()
+    return text
 
 
 def delete_material_index(material_id: int, user_id: int) -> None:

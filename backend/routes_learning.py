@@ -14,7 +14,8 @@ from backend.providers import groq
 from backend.providers.groq import ProviderNotConfigured, ProviderResponseError
 from backend.routes import _owned_material, _profile, _profile_context
 from backend.schemas import PlanPatch, PlanProgress, QuizGenerateRequest, QuizSubmitRequest, StudyPlanGenerateRequest, SummaryGenerateRequest
-from backend.services.retrieval import search_materials
+from backend.services.documents import DocumentProcessingError
+from backend.services.retrieval import load_material_text, search_materials
 
 router = APIRouter(prefix="/api/v1")
 
@@ -102,8 +103,25 @@ def quiz_results(quiz_id: int, user: CurrentUser, db: Session = Depends(get_db))
 
 @router.post("/summaries/generate")
 def generate_summary(payload: SummaryGenerateRequest, user: CurrentUser, db: Session = Depends(get_db)):
-    evidence = _evidence(db, user.id, f"{payload.subject or ''} {payload.topic or ''}", payload.material_id, "materials")
-    prompt = f"Create a {payload.length} {payload.style} study summary. Return JSON with title, headings (array of objects with heading and content), key_definitions (array), key_concepts (array), revision_points (array). Evidence only: {evidence}"
+    if payload.material_id is None:
+        raise HTTPException(status_code=422, detail="Select an uploaded material before generating a summary.")
+    material = _owned_material(db, user.id, payload.material_id)
+    try:
+        evidence = load_material_text(db, material)
+    except DocumentProcessingError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    subject_guidance = (
+        f" The user supplied {payload.subject!r} as an optional subject label; "
+        "do not filter the document by it or invent content if it does not match."
+        if payload.subject
+        else ""
+    )
+    prompt = (
+        f"Create a {payload.length} {payload.style} study summary from the selected document."
+        f"{subject_guidance} Return JSON with title, headings (array of objects with heading "
+        "and content), key_definitions (array), key_concepts (array), revision_points (array). "
+        f"Use only this document as evidence:\n{evidence}"
+    )
     raw = _ai_or_503([{"role": "system", "content": "Return valid JSON only and do not invent evidence."}, {"role": "user", "content": prompt}], "Summary generation")
     try:
         content = json.loads(raw)
