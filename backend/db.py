@@ -48,6 +48,7 @@ class User(Base):
     plans: Mapped[list["StudyPlan"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     events: Mapped[list["LearningEvent"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     evaluations: Mapped[list["AnswerEvaluation"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    sheet_evaluations: Mapped[list["AnswerSheetEvaluation"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class LearningProfile(Base):
@@ -74,6 +75,7 @@ class Conversation(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     user: Mapped[User] = relationship(back_populates="conversations")
     messages: Mapped[list["Message"]] = relationship(back_populates="conversation", cascade="all, delete-orphan", order_by="Message.created_at")
+    attachments: Mapped[list["ConversationAttachment"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
 
 
 class Message(Base):
@@ -94,12 +96,15 @@ class StudyMaterial(Base):
     filename: Mapped[str] = mapped_column(String(255))
     file_type: Mapped[str] = mapped_column(String(20))
     storage_path: Mapped[str] = mapped_column(String(1000))
-    processing_status: Mapped[str] = mapped_column(String(30), default="Uploaded", index=True)
+    processing_status: Mapped[str] = mapped_column(String(30), default="pending", index=True)
     extracted_text_reference: Mapped[str | None] = mapped_column(String(1000))
+    extracted_text: Mapped[str | None] = mapped_column(Text)
+    extraction_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     user: Mapped[User] = relationship(back_populates="materials")
     quizzes: Mapped[list["Quiz"]] = relationship(back_populates="material")
     summaries: Mapped[list["Summary"]] = relationship(back_populates="material")
+    conversation_attachments: Mapped[list["ConversationAttachment"]] = relationship(back_populates="material", cascade="all, delete-orphan")
 
 
 class Quiz(Base):
@@ -177,7 +182,40 @@ class AnswerEvaluation(Base):
     user: Mapped[User] = relationship(back_populates="evaluations")
 
 
+class AnswerSheetEvaluation(Base):
+    __tablename__ = "answer_sheet_evaluations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    question_paper_path: Mapped[str] = mapped_column(String(1000))
+    answer_sheet_path: Mapped[str] = mapped_column(String(1000))
+    questions_data: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    answers_data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    evaluation_results: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    total_marks: Mapped[float] = mapped_column(default=0.0)
+    max_marks: Mapped[float] = mapped_column(default=0.0)
+    percentage: Mapped[float] = mapped_column(default=0.0)
+    questions_evaluated: Mapped[int] = mapped_column(default=0)
+    manual_review_flags: Mapped[list[int]] = mapped_column(JSON, default=list)
+    evaluation_confidence: Mapped[float] = mapped_column(default=0.0)
+    pdf_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    user: Mapped[User] = relationship(back_populates="sheet_evaluations")
+
+
+class ConversationAttachment(Base):
+    """Files associated with a specific conversation."""
+    __tablename__ = "conversation_attachments"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    study_material_id: Mapped[int] = mapped_column(ForeignKey("study_materials.id", ondelete="CASCADE"), index=True)
+    attached_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    conversation: Mapped[Conversation] = relationship(back_populates="attachments")
+    material: Mapped[StudyMaterial] = relationship(back_populates="conversation_attachments")
+
+
 Index("ix_messages_conversation_created", Message.conversation_id, Message.created_at)
+Index("ix_conversation_attachments_lookup", ConversationAttachment.conversation_id, ConversationAttachment.study_material_id)
 
 
 def init_db() -> None:

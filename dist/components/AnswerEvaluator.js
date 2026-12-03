@@ -45,76 +45,65 @@ export class AnswerEvaluatorComponent {
   render() {
     if (!this.container) return;
     this.container.innerHTML = `
-      <div class="grid-2">
+      <div class="evaluate-workspace">
         <!-- Input Form -->
         <div class="card">
-          <div class="card-header">
+          <div class="card-head">
             <div>
-              <h2 class="card-title">Answer Sheet Scoring Input</h2>
-              <p class="card-subtitle">Evaluate short answers with rubric matching and OCR confidence</p>
+              <h2>Assessment Details</h2>
+              <p class="card-subtitle">Enter the assessment and student response for evaluation</p>
             </div>
-            <span class="badge badge-info">POST /api/v1/answer-feedback/evaluate</span>
           </div>
 
-          <form id="answer-form">
-            <div class="form-group">
-              <label class="form-label" for="assessment_id">Assessment ID</label>
-              <input type="text" id="assessment_id" class="form-input" value="exam-session-001" required />
-            </div>
+          <form id="answer-form" class="form-grid">
+            <label>Assessment ID<input id="assessment_id" type="text" value="exam-session-001" required></label>
 
-            <div class="form-group">
-              <label class="form-label" for="eval_qid">Exam Question</label>
-              <select id="eval_qid" class="form-select">
-                <option value="Q21">Q21: Define Supervised Learning</option>
-                <option value="Q22">Q22: Overfitting Analysis (M1)</option>
-                <option value="Q23">Q23: L2 Regularization Benefits</option>
-                <option value="Q24">Q24: Precision vs. Recall</option>
-              </select>
-            </div>
+            <label>Select Question<select id="eval_qid">
+              <option value="Q21">Q21: Define Supervised Learning</option>
+              <option value="Q22">Q22: Overfitting Analysis (M1)</option>
+              <option value="Q23">Q23: L2 Regularization Benefits</option>
+              <option value="Q24">Q24: Precision vs. Recall</option>
+            </select></label>
 
-            <div id="question-prompt-box" class="alert alert-info" style="font-size: 0.85rem; margin-bottom: 1rem;">
+            <div id="question-prompt-box" class="question-display" style="grid-column:1/-1;padding:12px;background:var(--surface-2);border-radius:9px;border-left:3px solid var(--accent);font-size:13px;line-height:1.5;">
               <!-- Dynamic prompt details injected here -->
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="answer_text">Student Answer Text (Segmented or OCR)</label>
-              <textarea id="answer_text" class="form-textarea" placeholder="Enter student response text..."></textarea>
-              <div class="quick-pills">
-                <span class="form-hint" style="margin-right: 0.25rem;">Prefill Test:</span>
-                <button type="button" class="pill-btn" id="btn-prefill-full">Full Score Answer</button>
-                <button type="button" class="pill-btn" id="btn-prefill-partial">Partial Answer</button>
-                <button type="button" class="pill-btn" id="btn-prefill-blank">Empty / Blank</button>
-              </div>
+            <label style="grid-column:1/-1;">Student Answer<textarea id="answer_text" placeholder="Enter the student's response here…" required></textarea></label>
+
+            <div style="grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;">Quick fill:</span>
+              <button type="button" class="button secondary" id="btn-prefill-full" style="font-size:11px;padding:6px 10px;">Full Score</button>
+              <button type="button" class="button secondary" id="btn-prefill-partial" style="font-size:11px;padding:6px 10px;">Partial</button>
+              <button type="button" class="button secondary" id="btn-prefill-blank" style="font-size:11px;padding:6px 10px;">Clear</button>
             </div>
 
-            <div class="form-group">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                <label class="form-label" for="ocr_confidence" style="margin-bottom: 0;">OCR Confidence Score</label>
-                <span id="ocr_confidence_display" class="badge badge-success">0.95</span>
+            <div style="grid-column:1/-1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <label style="font-weight:700;font-size:12px;margin:0;">OCR Confidence<span style="font-weight:400;color:var(--muted);font-size:11px;margin-left:6px;">Low values (&lt;0.60) require teacher review</span></label>
+                <span id="ocr_confidence_display" class="tag success">0.95</span>
               </div>
-              <input type="range" id="ocr_confidence" min="0.0" max="1.0" step="0.05" value="0.95" style="width: 100%;" />
-              <p class="form-hint">Values &lt; 0.60 trigger mandatory human review per safety protocol.</p>
+              <input id="ocr_confidence" type="range" min="0.0" max="1.0" step="0.05" value="0.95" style="width:100%;accent-color:var(--accent);">
             </div>
 
-            <button type="submit" id="btn-evaluate" class="btn btn-primary" style="width: 100%;">
-              <span>Evaluate Answer</span>
-            </button>
+            <button class="button primary" type="submit" id="btn-evaluate" style="grid-column:1/-1;">Evaluate Answer →</button>
           </form>
         </div>
 
         <!-- Result Card -->
         <div class="card">
-          <div class="card-header">
+          <div class="card-head">
             <div>
-              <h2 class="card-title">Evaluation & Rubric Breakdown</h2>
-              <p class="card-subtitle">AI-estimated marks and granular rubric point alignment</p>
+              <h2>Evaluation Result</h2>
+              <p class="card-subtitle">Marks, rubric alignment, and feedback</p>
             </div>
-            <div id="eval-badges"></div>
           </div>
 
           <div id="eval-result-content">
-            <div class="alert alert-info" style="margin-top: 0;">
-              <span>Submit a student answer to view marks, matched points, and rubric feedback.</span>
+            <div class="empty">
+              <div class="empty-icon">✓</div>
+              <h3>Ready to evaluate</h3>
+              <p>Fill in the assessment details and student answer, then click Evaluate Answer</p>
             </div>
           </div>
         </div>
@@ -297,83 +286,73 @@ export class AnswerEvaluatorComponent {
 
   renderEvaluationResult(res, qid, assessmentId, isSimulated = false) {
     const resultContent = document.getElementById('eval-result-content');
-    const badgesContainer = document.getElementById('eval-badges');
-
     const item = res.data?.results?.[0] || {};
     const reviewReq = item.human_review_required;
 
-    const simBadge = isSimulated
-      ? '<span class="badge badge-warning" style="margin-left: 0.25rem;">DEMO / SIMULATED</span>'
-      : '<span class="badge badge-success" style="margin-left: 0.25rem;">LIVE INFERENCE</span>';
-
-    badgesContainer.innerHTML = `
-      <span class="badge badge-info">${res.model_name || 'answer-model'} v${res.model_version || '1.0.0'}</span>
-      ${simBadge}
-    `;
-
     let reviewAlert = '';
     if (isSimulated) {
-      reviewAlert += `
-        <div class="alert alert-warning" style="margin-top: 0.5rem;">
-          <strong>DEMO / SIMULATED MODE:</strong> Backend was unreachable. This is an offline mock, not actual model output.
-        </div>
-      `;
+      reviewAlert = `<div class="inline-status warning" style="margin-bottom:12px;"><strong>Demo Mode:</strong> Backend unreachable. This is a simulated response for testing.</div>`;
     }
     if (reviewReq) {
-      reviewAlert = `
-        <div class="alert alert-warning" style="margin-top: 0;">
-          <strong>Human Review Required:</strong> This answer was flagged for manual teacher grading due to 
-          ${item.ocr_confidence < 0.6 ? 'low OCR confidence (&lt; 0.60)' : 'insufficient word count or unattempted response'}.
-        </div>
-      `;
+      reviewAlert += `<div class="inline-status warning" style="margin-bottom:12px;"><strong>⚠ Human Review Required:</strong> This answer was flagged for teacher review (${item.ocr_confidence < 0.6 ? 'low OCR confidence' : 'incomplete response'}).</div>`;
     }
+
+    const scorePercentage = item.max_mark ? Math.round((item.estimated_mark / item.max_mark) * 100) : 0;
+    const scoreColor = scorePercentage >= 75 ? 'var(--success)' : scorePercentage >= 50 ? 'var(--warning)' : 'var(--danger)';
 
     resultContent.innerHTML = `
       ${reviewAlert}
 
-      <div class="result-box" style="display: flex; align-items: center; justify-content: space-between;">
-        <div>
-          <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">ESTIMATED MARK</span>
-          <div style="font-size: 1.75rem; font-weight: 800; color: var(--text-main);">
-            ${(item.estimated_mark ?? 0).toFixed(1)} <span style="font-size: 1rem; color: var(--text-muted);">/ ${item.max_mark || 2.0}</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:18px;">
+        <div style="padding:15px;background:var(--surface-2);border-radius:9px;">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Mark</div>
+          <div style="font-size:28px;font-weight:800;color:var(--accent);line-height:1;">
+            ${(item.estimated_mark ?? 0).toFixed(1)}<span style="font-size:14px;color:var(--muted);font-weight:400;"> / ${item.max_mark || 2.0}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;font-weight:500;">${scorePercentage}% score</div>
+        </div>
+
+        <div style="padding:15px;background:var(--surface-2);border-radius:9px;">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Status</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="tag ${reviewReq ? 'danger' : 'success'}">${reviewReq ? '⚠ Pending Review' : '✓ Evaluated'}</span>
+            ${isSimulated ? '<span class="tag" style="background:var(--surface);color:var(--muted);">Demo</span>' : ''}
           </div>
         </div>
-        <div>
-          <span class="badge ${item.status === 'teacher_approved' ? 'badge-success' : 'badge-warning'}">
-            ${item.status || 'pending_teacher_review'}
-          </span>
+      </div>
+
+      ${(item.matched_points && item.matched_points.length) ? `
+        <div style="margin-bottom:15px;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--ink);">Matched Rubric Points</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${item.matched_points.map((p) => `<span class="tag success">✓ ${this.escapeHtml(p)}</span>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${(item.missing_points && item.missing_points.length) ? `
+        <div style="margin-bottom:15px;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--ink);">Missing Elements</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${item.missing_points.map((p) => `<span class="tag danger">− ${this.escapeHtml(p)}</span>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div style="padding:12px;background:var(--surface-2);border-radius:9px;border-left:3px solid var(--accent);margin-bottom:15px;">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Feedback</div>
+        <p style="margin:0;font-size:13px;line-height:1.5;">${this.escapeHtml(item.feedback_text || 'Assessment completed.')}</p>
+        ${item.deduction_rationale ? `<p style="margin:6px 0 0;font-size:12px;color:var(--muted);">${this.escapeHtml(item.deduction_rationale)}</p>` : ''}
+      </div>
+
+      <div style="padding:12px;background:var(--surface-2);border-radius:9px;font-size:11px;line-height:1.6;margin-bottom:15px;">
+        <div style="display:grid;grid-template-columns:max-content 1fr;gap:12px;">
+          <span style="font-weight:700;color:var(--muted);">OCR Confidence:</span>
+          <span style="color:var(--ink);">${(item.ocr_confidence * 100).toFixed(0)}% ${item.ocr_confidence < 0.6 ? '(requires review)' : '(acceptable)'}</span>
         </div>
       </div>
 
-      <div style="margin: 1.25rem 0;">
-        <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.35rem;">Matched Rubric Points:</div>
-        <div>
-          ${(item.matched_points && item.matched_points.length) 
-            ? item.matched_points.map((p) => `<span class="badge badge-success" style="margin-right: 0.25rem;">✓ ${this.escapeHtml(p)}</span>`).join('') 
-            : '<span style="font-size: 0.85rem; color: var(--text-muted);">None matched</span>'}
-        </div>
-      </div>
-
-      <div style="margin: 1.25rem 0;">
-        <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.35rem;">Missing Elements:</div>
-        <div>
-          ${(item.missing_points && item.missing_points.length) 
-            ? item.missing_points.map((p) => `<span class="badge badge-danger" style="margin-right: 0.25rem;">✗ ${this.escapeHtml(p)}</span>`).join('') 
-            : '<span style="font-size: 0.85rem; color: var(--text-muted);">None missing</span>'}
-        </div>
-      </div>
-
-      <div class="result-box">
-        <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.25rem;">FEEDBACK & RATIONALE</div>
-        <p style="font-size: 0.925rem; margin-bottom: 0.5rem;">${this.escapeHtml(item.feedback_text || 'Assessment completed.')}</p>
-        <p style="font-size: 0.85rem; color: var(--text-muted);">${this.escapeHtml(item.deduction_rationale || '')}</p>
-      </div>
-
-      <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">
-        <button type="button" id="btn-handoff-review" class="btn btn-secondary" style="width: 100%;">
-          <span>Forward to Teacher Review Panel →</span>
-        </button>
-      </div>
+      <button type="button" id="btn-handoff-review" class="button primary" style="width:100%;">Forward to Teacher Review →</button>
     `;
 
     document.getElementById('btn-handoff-review')?.addEventListener('click', () => {

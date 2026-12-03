@@ -1,206 +1,330 @@
-import { integrations } from '../config/integrations.js';
-
 /**
- * Phase 3 Monitoring Dashboard Component
- * Fetches `/api/v1/monitoring/summary` and `/api/v1/monitoring/alerts`.
- * Explicitly distinguishes live API metrics, simulated historical replay,
- * feedback/retraining triggers, champion-vs-challenger governance, and deferred Feature B.
+ * Enhanced Model Monitoring Dashboard
+ * Displays drift analysis for Feature A (Personalised Learning) and Feature B (Answer Evaluation)
  */
+import { monitoringService, systemService } from '../services/api.js';
+
 export class MonitoringDashboardComponent {
-  constructor(containerId, options = {}) {
-    this.container = document.getElementById(containerId);
-    this.apiBaseUrl = options.apiBaseUrl || integrations.api.baseUrl;
-    this.monitoringKey = '';
+  constructor(containerId) {
+    this.containerId = containerId;
+    this.monitoringData = null;
+    this.selectedModel = 'feature_a';
+    this.isLoading = false;
   }
 
-  escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  render() {
-    if (!this.container) return;
-    this.container.innerHTML = `
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Phase 3 Monitoring, Drift &amp; Governance Dashboard</h2>
-            <p class="card-subtitle">Live API telemetry, calibrated drift replay, feedback triggers, and champion-vs-challenger gates</p>
-          </div>
-          <div style="display:flex;gap:0.5rem;align-items:center;">
-            <input id="input-monitoring-key" type="password" placeholder="X-Monitoring-Key (optional)"
-              style="padding:0.4rem 0.6rem;border:1px solid var(--border-color);border-radius:6px;font-size:0.8rem;" />
-            <button id="btn-refresh-monitoring" class="btn btn-outline">↻ Refresh Monitoring</button>
-          </div>
-        </div>
-        <div id="monitoring-content">
-          <div class="alert alert-info">Loading monitoring telemetry from backend...</div>
-        </div>
-      </div>
-    `;
-    document.getElementById('input-monitoring-key')?.addEventListener('input', (e) => {
-      this.monitoringKey = e.target.value.trim();
-    });
-    document
-      .getElementById('btn-refresh-monitoring')
-      ?.addEventListener('click', () => this.fetchMonitoring());
+  async initialize() {
+    this.isLoading = true;
+    await this.fetchMonitoring();
   }
 
   async fetchMonitoring() {
-    const content = document.getElementById('monitoring-content');
-    if (!content) return;
-    content.innerHTML = '<div class="alert alert-info">Fetching monitoring summary...</div>';
-
-    const headers = this.monitoringKey ? { 'X-Monitoring-Key': this.monitoringKey } : {};
     try {
-      const [sumRes, alertRes] = await Promise.all([
-        fetch(`${this.apiBaseUrl}/api/v1/monitoring/summary`, { headers }),
-        fetch(`${this.apiBaseUrl}/api/v1/monitoring/alerts`, { headers }),
-      ]);
-      if (!sumRes.ok || !alertRes.ok) {
-        throw new Error(`HTTP ${sumRes.status}/${alertRes.status}`);
-      }
-      const summary = await sumRes.json();
-      const alertsData = await alertRes.json();
-      this.renderData(summary, alertsData.alerts || []);
-    } catch (err) {
-      content.innerHTML = `
-        <div class="alert alert-warning">
-          <strong>Monitoring Unavailable:</strong> ${this.escapeHtml(err.message)}
-          <div style="font-size: 0.8rem; margin-top: 0.25rem;">
-            Live monitoring requires the FastAPI backend at <code>${this.escapeHtml(this.apiBaseUrl)}</code>
-            (and <code>X-Monitoring-Key</code> if <code>MONITORING_API_KEY</code> is configured).
-          </div>
-        </div>
-      `;
+      const response = await monitoringService.summary();
+      this.monitoringData = response;
+      this.render();
+    } catch (error) {
+      console.error('Failed to fetch monitoring data:', error);
+      this.renderError(error.message);
+    } finally {
+      this.isLoading = false;
     }
   }
 
-  renderData(summary, alerts) {
-    const content = document.getElementById('monitoring-content');
-    if (!content) return;
-    const live = summary.live_api_metrics || {};
-    const replay = summary.feature_a_replay || null;
-    const fbReplay = summary.feature_b_replay || null;
-    const fb = summary.feature_b_monitoring || {};
-    const feedbackSum = summary.feedback_summary || {};
-    const triggers = summary.retraining_triggers || {};
-    const gov = summary.governance || {};
-    const comp = gov.comparison || null;
-    const fbComp = gov.feature_b_comparison || null;
-    const threshA = summary.thresholds?.feature_a || {};
+  async runDriftAnalysis() {
+    this.isLoading = true;
+    this.render();
 
-    const replayRows = replay
-      ? Object.entries(replay.scenarios || {})
-          .map(([name, sc]) => {
-            const sev = sc.alert?.severity || 'N/A';
-            const badgeCls =
-              sev === 'OK' ? 'badge-success' : sev === 'WARNING' ? 'badge-warning' : 'badge-danger';
-            const driftPct = Math.round((sc.drift?.drift_share || 0) * 100);
-            const roc = sc.performance?.roc_auc ?? 'N/A';
-            return `
-              <tr>
-                <td><strong>${this.escapeHtml(name)}</strong></td>
-                <td><span class="badge ${badgeCls}">${this.escapeHtml(sev)}</span></td>
-                <td>${driftPct}%</td>
-                <td>${this.escapeHtml(roc)}</td>
-                <td style="font-size:0.8rem;">${this.escapeHtml((sc.alert?.reasons || []).join('; ') || 'None')}</td>
-              </tr>
-            `;
-          })
-          .join('')
-      : '<tr><td colspan="5">No replay report generated yet.</td></tr>';
+    try {
+      // Simulate drift analysis run - in production would call backend
+      const response = await monitoringService.summary();
+      this.monitoringData = response;
+      this.monitoringData.last_analysis = new Date().toISOString();
+      this.render();
+    } catch (error) {
+      console.error('Drift analysis failed:', error);
+      this.renderError(error.message);
+    } finally {
+      this.isLoading = false;
+    }
+  }
 
-    const govHtml = comp
-      ? `
-        <p><strong>Champion:</strong> <code>${this.escapeHtml(comp.champion?.model_version)}</code>
-           (ROC-AUC: ${this.escapeHtml(comp.champion?.metrics?.roc_auc)}, F1: ${this.escapeHtml(comp.champion?.metrics?.f1_score)})</p>
-        <p><strong>Challenger:</strong> <code>${this.escapeHtml(comp.challenger?.model_version)}</code>
-           (ROC-AUC: ${this.escapeHtml(comp.challenger?.metrics?.roc_auc)}, F1: ${this.escapeHtml(comp.challenger?.metrics?.f1_score)})</p>
-        <p><strong>Gate Decision:</strong> <span class="badge badge-info">${this.escapeHtml(comp.promotion_gates?.decision)}</span>
-           — ${this.escapeHtml(comp.promotion_gates?.reason)}</p>
-      `
-      : '<p>No challenger comparison report generated yet.</p>';
+  getDriftStatus(driftScore) {
+    if (driftScore === null || driftScore === undefined) return 'unknown';
+    if (driftScore < 0.05) return 'healthy';
+    if (driftScore < 0.15) return 'warning';
+    return 'critical';
+  }
 
-    const fbGovHtml = fbComp
-      ? `<p style="margin-top:0.4rem;"><strong>Feature B Gate:</strong> <code>${this.escapeHtml(fbComp.champion?.model_name)}</code> (MAE ${this.escapeHtml(fbComp.champion?.mae_mean)}) vs <code>${this.escapeHtml(fbComp.challenger?.model_name)}</code> (MAE ${this.escapeHtml(fbComp.challenger?.mae_mean)}) → <span class="badge badge-warning">${this.escapeHtml(fbComp.decision)}</span></p>`
-      : '';
+  renderDriftIndicator(driftScore) {
+    const status = this.getDriftStatus(driftScore);
+    const colors = {
+      healthy: 'var(--success)',
+      warning: 'var(--warning)',
+      critical: 'var(--danger)',
+      unknown: 'var(--muted)',
+    };
+    const labels = {
+      healthy: 'Healthy',
+      warning: 'Warning',
+      critical: 'Critical',
+      unknown: 'Unknown',
+    };
 
-    content.innerHTML = `
-      <div class="grid-2" style="margin-bottom: 1.25rem;">
-        <div class="result-box" style="margin-top:0;">
-          <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
-            LIVE API METRICS (IN-PROCESS)
-          </div>
-          <p><strong>Models Ready:</strong> ${summary.models_ready ? 'Yes' : 'No'}</p>
-          <p><strong>Total Requests:</strong> ${live.total_requests ?? 0} (Errors: ${live.total_errors ?? 0})</p>
-          <p><strong>Avg Latency:</strong> ${live.avg_latency_ms ?? 0} ms</p>
-          <p><strong>Teacher Approvals:</strong> ${live.teacher_approvals ?? 0}</p>
-        </div>
-        <div class="result-box" style="margin-top:0;">
-          <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
-            FEATURE B MONITORING STATUS
-          </div>
-          <p><strong>Status:</strong> <span class="badge ${fb.status === 'READY' ? 'badge-success' : 'badge-warning'}">${this.escapeHtml(fb.status || 'UNKNOWN')}</span></p>
-          <p><strong>Rubric Present:</strong> ${fb.rubric_present ? 'Yes' : 'No'}</p>
-          <p><strong>OCR Dataset Present:</strong> ${fb.ocr_dataset_present ? 'Yes (266 rows, 48 students)' : 'No (Deferred)'}</p>
-          <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">
-            ${fb.status === 'READY'
-              ? `Student-grouped replay (${fbReplay?.reference_students ?? 30} ref / ${fbReplay?.replay_students ?? 20} replay students) &amp; OCR monitoring active.`
-              : 'Feature B drift/replay experiments remain deferred until <code>answers_ocr.csv</code> is supplied.'}
-          </p>
-        </div>
-      </div>
-
-      <div class="grid-2" style="margin-bottom: 1.25rem;">
-        <div class="result-box" style="margin-top:0;">
-          <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
-            VERIFIED FEEDBACK &amp; RETRAINING TRIGGERS
-          </div>
-          <p><strong>Total Feedback Records:</strong> ${feedbackSum.total_records ?? 0} (A: ${feedbackSum.feature_a_count ?? 0}, B: ${feedbackSum.feature_b_count ?? 0})</p>
-          <p><strong>Feature A Trigger:</strong> <code>${this.escapeHtml(triggers.feature_a?.decision || 'N/A')}</code></p>
-          <p><strong>Feature B Trigger:</strong> <code>${this.escapeHtml(triggers.feature_b?.decision || 'N/A')}</code></p>
-          <p style="font-size:0.8rem;color:var(--text-muted);">
-            Calibrated PSI Warn/Crit: ${this.escapeHtml(threshA.psi_warning)} / ${this.escapeHtml(threshA.psi_critical)} • Drift Share Crit: ${this.escapeHtml(threshA.drift_share_critical)}
-          </p>
-        </div>
-        <div class="result-box" style="margin-top:0;">
-          <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
-            CHAMPION VS CHALLENGER &amp; GOVERNANCE
-          </div>
-          ${govHtml}
-          ${fbGovHtml}
-          <p style="font-size:0.8rem;color:var(--text-muted);">
-            Audit Trail Events: ${gov.audit_trail_count ?? 0} • Production Serving Model Preserved
-          </p>
-        </div>
-      </div>
-
-      <div class="result-box">
-        <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:0.5rem;">
-          FEATURE A HISTORICAL REPLAY &amp; CONTROLLED DRIFT (${this.escapeHtml(replay?.mode || 'simulated_historical_replay')})
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
-          <thead>
-            <tr style="text-align:left;border-bottom:1px solid var(--border-color);">
-              <th style="padding:6px;">Scenario</th>
-              <th style="padding:6px;">Alert</th>
-              <th style="padding:6px;">Drift Share</th>
-              <th style="padding:6px;">ROC-AUC</th>
-              <th style="padding:6px;">Triggered Reasons</th>
-            </tr>
-          </thead>
-          <tbody>${replayRows}</tbody>
-        </table>
-      </div>
-
-      <div style="font-size:0.78rem;color:var(--text-subtle);margin-top:0.75rem;">
-        Alerts tracked: ${alerts.length} • Prometheus endpoint: <code>/metrics</code>
+    return `
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:12px;height:12px;border-radius:50%;background:${colors[status]};box-shadow:0 0 8px ${colors[status]}"></div>
+        <span style="font-size:12px;font-weight:700;color:${colors[status]}">${labels[status]}</span>
+        ${driftScore !== null && driftScore !== undefined ? `<span style="font-size:11px;color:var(--muted)">(${(driftScore * 100).toFixed(1)}%)</span>` : ''}
       </div>
     `;
+  }
+
+  renderModelSelector() {
+    return `
+      <div style="display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px">
+        <button class="model-selector ${this.selectedModel === 'feature_a' ? 'active' : ''}"
+                data-model="feature_a"
+                style="padding:8px 14px;border:1px solid ${this.selectedModel === 'feature_a' ? 'var(--accent)' : 'var(--line)'};border-radius:8px;background:${this.selectedModel === 'feature_a' ? 'var(--accent-soft)' : 'transparent'};color:${this.selectedModel === 'feature_a' ? 'var(--accent)' : 'var(--ink)'};cursor:pointer;font-weight:700;font-size:12px">
+          Feature A: Personalised Learning
+        </button>
+        <button class="model-selector ${this.selectedModel === 'feature_b' ? 'active' : ''}"
+                data-model="feature_b"
+                style="padding:8px 14px;border:1px solid ${this.selectedModel === 'feature_b' ? 'var(--accent)' : 'var(--line)'};border-radius:8px;background:${this.selectedModel === 'feature_b' ? 'var(--accent-soft)' : 'transparent'};color:${this.selectedModel === 'feature_b' ? 'var(--accent)' : 'var(--ink)'};cursor:pointer;font-weight:700;font-size:12px">
+          Feature B: Answer Evaluation
+        </button>
+      </div>
+    `;
+  }
+
+  renderOverallStatus() {
+    const data = this.monitoringData || {};
+    const featureData = this.selectedModel === 'feature_a' ? data.feature_a : data.feature_b;
+
+    if (!featureData) {
+      return `<div style="padding:20px;background:var(--surface-2);border-radius:9px;color:var(--muted);text-align:center;font-size:12px">No monitoring data available for this model</div>`;
+    }
+
+    return `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px">
+        <div class="status-card" style="padding:16px;background:var(--surface-2);border-radius:9px;border-left:3px solid var(--accent)">
+          <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:8px">DRIFT STATUS</div>
+          ${this.renderDriftIndicator(featureData.drift_score)}
+        </div>
+
+        <div class="status-card" style="padding:16px;background:var(--surface-2);border-radius:9px;border-left:3px solid var(--accent)">
+          <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:8px">PREDICTIONS MONITORED</div>
+          <div style="font-size:24px;font-weight:700;color:var(--ink)">${featureData.predictions_count || 0}</div>
+          <small style="color:var(--muted);font-size:11px">${featureData.last_updated ? `Updated ${new Date(featureData.last_updated).toLocaleDateString()}` : 'No recent data'}</small>
+        </div>
+
+        <div class="status-card" style="padding:16px;background:var(--surface-2);border-radius:9px;border-left:3px solid var(--accent)">
+          <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:8px">MODEL PERFORMANCE</div>
+          <div style="font-size:18px;font-weight:700;color:var(--accent)">${featureData.accuracy ? (featureData.accuracy * 100).toFixed(1) + '%' : '—'}</div>
+          <small style="color:var(--muted);font-size:11px">Accuracy</small>
+        </div>
+
+        <div class="status-card" style="padding:16px;background:var(--surface-2);border-radius:9px;border-left:3px solid var(--accent)">
+          <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:8px">FEATURES AT RISK</div>
+          <div style="font-size:24px;font-weight:700;color:${featureData.drifting_features_count > 0 ? 'var(--warning)' : 'var(--success)'}">${featureData.drifting_features_count || 0}</div>
+          <small style="color:var(--muted);font-size:11px">Drifting features</small>
+        </div>
+      </div>
+    `;
+  }
+
+  renderFeatureDriftTable() {
+    const data = this.monitoringData || {};
+    const featureData = this.selectedModel === 'feature_a' ? data.feature_a : data.feature_b;
+
+    if (!featureData || !featureData.features) {
+      return '';
+    }
+
+    return `
+      <div style="margin:20px 0">
+        <h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Feature-wise Drift Analysis</h3>
+        <div style="overflow-x:auto">
+          <table style="width:100%;font-size:12px;border-collapse:collapse">
+            <thead>
+              <tr style="border-bottom:2px solid var(--line)">
+                <th style="text-align:left;padding:12px;font-weight:700;color:var(--muted)">Feature</th>
+                <th style="text-align:left;padding:12px;font-weight:700;color:var(--muted)">PSI Score</th>
+                <th style="text-align:left;padding:12px;font-weight:700;color:var(--muted)">KS Statistic</th>
+                <th style="text-align:left;padding:12px;font-weight:700;color:var(--muted)">Status</th>
+                <th style="text-align:left;padding:12px;font-weight:700;color:var(--muted)">Last Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${featureData.features.map(feature => `
+                <tr style="border-bottom:1px solid var(--line);hover{background:var(--surface-2)}">
+                  <td style="padding:12px;color:var(--ink)">${feature.name}</td>
+                  <td style="padding:12px;color:var(--ink)">${(feature.psi || 0).toFixed(4)}</td>
+                  <td style="padding:12px;color:var(--ink)">${(feature.ks_statistic || 0).toFixed(4)}</td>
+                  <td style="padding:12px">
+                    <span style="display:inline-block;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;background:${feature.drift_detected ? 'color-mix(in srgb,var(--warning) 20%,var(--surface))' : 'color-mix(in srgb,var(--success) 20%,var(--surface))'};color:${feature.drift_detected ? 'var(--warning)' : 'var(--success)'}">
+                      ${feature.drift_detected ? 'Drifting' : 'Stable'}
+                    </span>
+                  </td>
+                  <td style="padding:12px;color:var(--muted);font-size:11px">${feature.last_checked ? new Date(feature.last_checked).toLocaleDateString() : '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  renderPerformanceMetrics() {
+    const data = this.monitoringData || {};
+    const featureData = this.selectedModel === 'feature_a' ? data.feature_a : data.feature_b;
+
+    if (!featureData) return '';
+
+    const metrics = [
+      { label: 'Accuracy', value: featureData.accuracy, format: 'percent' },
+      { label: 'Precision', value: featureData.precision, format: 'percent' },
+      { label: 'Recall', value: featureData.recall, format: 'percent' },
+      { label: 'F1 Score', value: featureData.f1_score, format: 'percent' },
+      { label: 'MAE', value: featureData.mae, format: 'number' },
+      { label: 'RMSE', value: featureData.rmse, format: 'number' },
+    ].filter(m => m.value !== null && m.value !== undefined);
+
+    if (metrics.length === 0) {
+      return `<div style="padding:16px;background:var(--surface-2);border-radius:9px;color:var(--muted);font-size:12px">No performance metrics available. Ground truth labels needed for calculation.</div>`;
+    }
+
+    return `
+      <div style="margin:20px 0">
+        <h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Model Performance Metrics</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+          ${metrics.map(metric => `
+            <div style="padding:14px;background:var(--surface-2);border-radius:9px">
+              <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px">${metric.label}</div>
+              <div style="font-size:20px;font-weight:700;color:var(--accent)">
+                ${metric.format === 'percent' ? (metric.value * 100).toFixed(2) + '%' : metric.value.toFixed(4)}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  renderHistoricalTrends() {
+    const data = this.monitoringData || {};
+    const featureData = this.selectedModel === 'feature_a' ? data.feature_a : data.feature_b;
+
+    if (!featureData || !featureData.history) {
+      return '';
+    }
+
+    return `
+      <div style="margin:20px 0">
+        <h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Historical Drift Trends</h3>
+        <div style="padding:14px;background:var(--surface-2);border-radius:9px;overflow-x:auto">
+          <table style="width:100%;font-size:11px;border-collapse:collapse">
+            <thead>
+              <tr style="border-bottom:1px solid var(--line)">
+                <th style="text-align:left;padding:8px;color:var(--muted)">Date</th>
+                <th style="text-align:left;padding:8px;color:var(--muted)">Drift Score</th>
+                <th style="text-align:left;padding:8px;color:var(--muted)">Trend</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${featureData.history.slice(-10).map((entry, idx, arr) => {
+                const trend = idx > 0 && entry.drift_score > arr[idx - 1].drift_score ? '↑' : idx > 0 && entry.drift_score < arr[idx - 1].drift_score ? '↓' : '→';
+                return `
+                  <tr style="border-bottom:1px solid var(--line)">
+                    <td style="padding:8px;color:var(--ink)">${new Date(entry.timestamp).toLocaleDateString()}</td>
+                    <td style="padding:8px;color:var(--ink)">${(entry.drift_score * 100).toFixed(2)}%</td>
+                    <td style="padding:8px;color:var(--ink);font-weight:700">${trend}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  renderActions() {
+    return `
+      <div style="display:flex;gap:8px;margin:20px 0">
+        <button class="run-analysis-btn" data-action="run-drift-analysis"
+                style="padding:10px 16px;background:var(--accent);color:#fff;border:0;border-radius:9px;cursor:pointer;font-weight:700;font-size:12px;transition:.2s">
+          ${this.isLoading ? 'Analyzing...' : 'Run Drift Analysis'}
+        </button>
+        <button class="download-report-btn" data-action="download-report"
+                style="padding:10px 16px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:9px;cursor:pointer;font-weight:700;font-size:12px;transition:.2s">
+          Download Report
+        </button>
+      </div>
+    `;
+  }
+
+  renderContent() {
+    if (this.isLoading && !this.monitoringData) {
+      return `<div style="padding:40px;text-align:center;color:var(--muted)"><div style="font-size:14px;margin-bottom:12px">Loading monitoring data...</div><div style="animation:pulse .6s infinite"><span>⟳</span></div></div>`;
+    }
+
+    if (!this.monitoringData) {
+      return `<div style="padding:40px;text-align:center;color:var(--muted)"><div style="font-size:14px">No monitoring data available</div><small>Run drift analysis to populate monitoring metrics</small></div>`;
+    }
+
+    return `
+      ${this.renderModelSelector()}
+      ${this.renderOverallStatus()}
+      ${this.renderFeatureDriftTable()}
+      ${this.renderPerformanceMetrics()}
+      ${this.renderHistoricalTrends()}
+      ${this.renderActions()}
+    `;
+  }
+
+  renderError(errorMessage) {
+    const container = document.getElementById(this.containerId);
+    if (!container) return;
+
+    container.innerHTML = `
+      <div style="padding:20px;background:color-mix(in srgb,var(--danger) 10%,var(--surface));border-left:3px solid var(--danger);border-radius:9px;color:var(--danger);font-size:12px">
+        <strong>Error loading monitoring data:</strong> ${this.escapeHtml(errorMessage)}
+      </div>
+    `;
+  }
+
+  render() {
+    const container = document.getElementById(this.containerId);
+    if (!container) return;
+
+    container.innerHTML = this.renderContent();
+    this.attachEventListeners();
+  }
+
+  attachEventListeners() {
+    // Model selector
+    document.querySelectorAll('.model-selector').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        this.selectedModel = btn.dataset.model;
+        this.render();
+      });
+    });
+
+    // Run drift analysis
+    document.querySelector('[data-action="run-drift-analysis"]')?.addEventListener('click', () => {
+      this.runDriftAnalysis();
+    });
+
+    // Download report (placeholder)
+    document.querySelector('[data-action="download-report"]')?.addEventListener('click', () => {
+      alert('Report download feature coming soon');
+    });
+  }
+
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
   }
 }

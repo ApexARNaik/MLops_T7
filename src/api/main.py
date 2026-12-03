@@ -18,6 +18,8 @@ from backend.config.integrations import settings
 from backend.db import init_db
 from backend.routes import router as study_router
 from backend.routes_learning import router as learning_router
+from backend.routes_pdf_evaluation import router as pdf_router
+from backend.routes_persistence import router as persistence_router
 
 from src.answer_feedback import predict as feedback
 from src.common.schemas import ApproveRequest, FeedbackRequest, HobbyFeedbackRequest, HobbyRequest, RollbackRequest
@@ -86,6 +88,8 @@ app.add_middleware(
 init_db()
 app.include_router(study_router)
 app.include_router(learning_router)
+app.include_router(pdf_router)
+app.include_router(persistence_router)
 
 
 def _request_id(request: Request) -> str:
