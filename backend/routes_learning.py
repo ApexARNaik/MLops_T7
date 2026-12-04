@@ -40,7 +40,18 @@ def _ai_or_503(messages: list[dict[str, str]], purpose: str) -> str:
 
 @router.post("/quizzes/generate")
 def generate_quiz(payload: QuizGenerateRequest, user: CurrentUser, db: Session = Depends(get_db)):
-    evidence = _evidence(db, user.id, f"{payload.subject} {payload.topic}", payload.material_id, payload.source_mode)
+    if payload.source_mode == "materials":
+        if payload.material_id is None:
+            raise HTTPException(status_code=422, detail="Select an uploaded material before generating a quiz.")
+        material = _owned_material(db, user.id, payload.material_id)
+        if material.processing_status == "Processing":
+            raise HTTPException(status_code=422, detail="The selected material is still processing.")
+        try:
+            evidence = load_material_text(db, material)
+        except DocumentProcessingError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    else:
+        evidence = _evidence(db, user.id, f"{payload.subject} {payload.topic}", payload.material_id, payload.source_mode)
     prompt = f"Create exactly {payload.number_of_questions} quiz questions as JSON with a questions array. Each item needs id, type, question, options (array or []), answer, explanation, topic. Types allowed: {payload.question_types}. Difficulty: {payload.difficulty}. Subject: {payload.subject}; topic: {payload.topic}. Evidence: {evidence}"
     raw = _ai_or_503([{"role": "system", "content": "Return valid JSON only. Do not add facts not supported by the evidence."}, {"role": "user", "content": prompt}], "Quiz generation")
     try:
